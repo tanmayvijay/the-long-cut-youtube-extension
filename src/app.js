@@ -2,7 +2,6 @@ import { extractInitialData, extractVideos, extractContinuation, collectRelatedV
 import { shuffle, uniqueVideos, restoreSession, feedCacheKey, restoreCachedFeed, delay, abortError } from './core.js';
 import { modes } from './modes.js';
 import { watchHideShorts } from './preferences.js';
-import { readRecentShuffleIds, recordShuffleOpen } from './recent-shuffle.js';
 
 const ACTIVE_HASH = '#yt-shuffle';
 const STORAGE_KEY = 'shuffle-session';
@@ -14,6 +13,8 @@ let closeToolbar = null;
 void watchHideShorts(enabled => {
   document.documentElement.toggleAttribute('data-tlc-hide-shorts', enabled);
 }).catch(error => console.error('The Long Cut could not load its settings.', error));
+
+import { readRecentShuffleIds, recordShuffleOpen } from './recent-shuffle.js';
 
 function bridge(type, args, signal) {
   return new Promise((resolve, reject) => {
