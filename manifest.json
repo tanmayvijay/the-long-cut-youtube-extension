@@ -26,13 +26,17 @@
     {
       "matches": ["https://www.youtube.com/*"],
       "js": ["src/bootstrap.js"],
-      "css": ["src/shorts.css"],
+      "css": ["src/shorts.css", "src/quiet-mode.css"],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["icons/icon-32.png", "src/app.js", "src/core.js", "src/modes.js", "src/preferences.js", "src/youtube-data.js", "src/viewer.css"],
+      "resources": ["icons/icon-32.png", "src/app.js", "src/core.js", "src/modes.js", "src/preferences.js", "src/recent-shuffle.js", "src/youtube-data.js", "src/viewer.css"],
+      "matches": ["https://www.youtube.com/*"]
+    },
+    {
+      "resources": ["src/saved-videos.js"],
       "matches": ["https://www.youtube.com/*"]
     }
   ]

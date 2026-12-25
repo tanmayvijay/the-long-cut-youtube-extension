@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Settings · The Long Cut</title>
   <link rel="stylesheet" href="options.css">
+  <script type="module" src="watch-length.js"></script>
   <script type="module" src="options.js"></script>
 </head>
 <body>
@@ -13,6 +14,19 @@
       <p class="brand">The Long <span>Cut</span></p>
       <h1>Settings</h1>
     </header>
+    <section id="recent-shuffle" aria-labelledby="recent-shuffle-heading">
+      <h2 id="recent-shuffle-heading">Shuffle history</h2>
+      <label class="preference" for="skip-recent-shuffle">
+        <span>
+          <strong id="skip-recent-label">Skip recent videos</strong>
+          <span id="skip-recent-description">New shuffles skip videos you opened with the shuffle controls in the past 30 days, even if you moved on without watching. History stays in this Chrome profile.</span>
+        </span>
+        <input type="checkbox" id="skip-recent-shuffle" aria-labelledby="skip-recent-label" aria-describedby="skip-recent-description" disabled>
+      </label>
+      <button type="button" id="clear-recent-shuffle">Clear shuffle history</button>
+      <p id="recent-shuffle-status" role="status"></p>
+    </section>
+    <script type="module" src="recent-shuffle-options.js"></script>
     <section id="overlay" aria-labelledby="overlay-heading" hidden>
       <div class="preference">
         <div>
@@ -20,19 +34,59 @@
           <p id="overlay-status" role="status">Checking the current tab…</p>
         </div>
         <button id="overlay-toggle" aria-describedby="overlay-heading" disabled>Enable</button>
+        <div class="surprise-row">
+          <p id="surprise-status" role="status">Checking the current tab…</p>
+          <button id="surprise-button" aria-describedby="surprise-status" disabled>Surprise Me</button>
+        </div>
       </div>
+    </section>
+    <section id="watch-length" aria-labelledby="watch-length-heading">
+      <h2 id="watch-length-heading">Watch length</h2>
+      <div class="preference">
+        <div>
+          <label for="duration-range">Video duration</label>
+          <p id="duration-description">Applies the next time you build a feed.</p>
+        </div>
+        <select id="duration-range" aria-describedby="duration-description" disabled>
+          <option value="any">Any length</option>
+          <option value="15-30">15–30 min</option>
+          <option value="30-60">30–60 min</option>
+          <option value="60+">60+ min</option>
+        </select>
+      </div>
+      <p id="duration-status" role="status">Loading watch length…</p>
     </section>
     <section aria-labelledby="youtube-heading">
       <h2 id="youtube-heading">YouTube</h2>
       <label class="preference" for="hide-shorts">
         <span>
           <strong id="shorts-label">Hide YouTube Shorts</strong>
-          <span id="shorts-description">Hide Shorts shelves, video cards, and the Shorts shortcut. Direct links still open normally.</span>
+          <span class="preference-description" id="shorts-description">Hide Shorts shelves, video cards, and the Shorts shortcut. Direct links still open normally.</span>
         </span>
         <input type="checkbox" id="hide-shorts" aria-labelledby="shorts-label" aria-describedby="shorts-description" disabled>
       </label>
+      <label class="preference" for="hide-home-feed">
+        <span>
+          <strong id="home-feed-label">Hide homepage feed</strong>
+          <span class="preference-description" id="home-feed-description">Hide recommendations on Home. Search and Subscriptions stay available.</span>
+        </span>
+        <input type="checkbox" id="hide-home-feed" aria-labelledby="home-feed-label" aria-describedby="home-feed-description" disabled>
+      </label>
+      <label class="preference" for="hide-watch-related">
+        <span>
+          <strong id="watch-related-label">Hide related videos on watch pages</strong>
+          <span class="preference-description" id="watch-related-description">Hide the related videos list beside or below the player.</span>
+        </span>
+        <input type="checkbox" id="hide-watch-related" aria-labelledby="watch-related-label" aria-describedby="watch-related-description" disabled>
+      </label>
       <p id="status" role="status">Loading settings…</p>
     </section>
+    <section id="saved-videos" aria-labelledby="saved-videos-heading">
+      <h2 id="saved-videos-heading" tabindex="-1">Saved for later</h2>
+      <p id="saved-videos-status" role="status">Loading saved videos…</p>
+      <ol id="saved-videos-list" role="list" aria-label="Saved videos"></ol>
+    </section>
+    <script type="module" src="saved-videos-options.js"></script>
   </main>
 </body>
 </html>

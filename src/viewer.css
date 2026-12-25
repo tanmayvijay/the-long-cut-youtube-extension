@@ -12,6 +12,8 @@ button, select { color: inherit; background: #1c2028; border: 1px solid #363d49;
 button { width: 40px; padding: 0; display: grid; place-items: center; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .play-icon { fill: currentColor; stroke-width: 1; }
+#bookmark[aria-pressed="true"] { color: #9bc2ff; }
+#bookmark[aria-pressed="true"] svg { fill: currentColor; }
 select { max-width: 190px; padding: 0 8px; font: inherit; }
 @supports (appearance: base-select) {
   select, select::picker(select) { appearance: base-select; }
