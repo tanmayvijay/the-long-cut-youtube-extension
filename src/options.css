@@ -29,11 +29,12 @@ input:focus-visible { outline: 2px solid #9bc2ff; outline-offset: 4px; }
 #overlay .preference { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 #overlay h2 { margin: 0; }
 #overlay-status { margin: 4px 0 0; color: #b5bdcb; }
+.surprise-row { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid #363d49; }
+#surprise-status { margin: 0; color: #b5bdcb; overflow-wrap: anywhere; }
+#surprise-button { flex: none; }
+#surprise-button:disabled { opacity: .5; cursor: default; }
 #overlay button { font: inherit; font-weight: 650; color: #122442; background: #9bc2ff; border: 1px solid #9bc2ff; border-radius: 8px; min-height: 40px; min-width: 76px; padding: 8px 12px; cursor: pointer; }
 #overlay-toggle[data-visible="true"] { color: #f3f5f7; background: transparent; border-color: #687589; }
 #overlay button:enabled:hover { background: #b6d2ff; color: #122442; }
 #overlay button:focus-visible { outline: 2px solid #9bc2ff; outline-offset: 4px; }
-#overlay button:disabled { opacity: .5; cursor: default; }
-.surprise-row { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid #363d49; }
-#surprise-status { margin: 0; color: #b5bdcb; overflow-wrap: anywhere; }
-#surprise-button { flex: none; }
+#overlay-toggle:disabled { opacity: .5; cursor: default; }

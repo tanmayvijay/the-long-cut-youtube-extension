@@ -1,7 +1,7 @@
 import { extractInitialData, extractVideos, extractContinuation, collectRelatedVideos } from './youtube-data.js';
 import { shuffle, uniqueVideos, restoreSession, feedCacheKey, restoreCachedFeed, delay, abortError } from './core.js';
-import { LEGACY_FEED_KEY, latestSavedFeed, randomFeedIndex } from './core.js';
 import { modes } from './modes.js';
+import { LEGACY_FEED_KEY, latestSavedFeed, randomFeedIndex } from './core.js';
 import { watchHideShorts } from './preferences.js';
 
 const ACTIVE_HASH = '#yt-shuffle';
