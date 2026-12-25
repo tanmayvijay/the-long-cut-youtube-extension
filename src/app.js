@@ -1,13 +1,15 @@
 import { extractInitialData, extractVideos, extractContinuation, collectRelatedVideos } from './youtube-data.js';
 import { shuffle, uniqueVideos, restoreSession, feedCacheKey, restoreCachedFeed, delay, abortError } from './core.js';
+import { LEGACY_FEED_KEY, latestSavedFeed, randomFeedIndex } from './core.js';
 import { modes } from './modes.js';
 import { watchHideShorts } from './preferences.js';
 
 const ACTIVE_HASH = '#yt-shuffle';
-const STORAGE_KEY = 'shuffle-session';
 const TOOLBAR_HIDDEN_KEY = 'yt-shuffle-hidden';
 let mounted = false;
 let closeToolbar = null;
+let toolbarCommands = null;
+let surprisePending = false;
 
 // The page preference remains active when the shuffle toolbar is hidden.
 void watchHideShorts(enabled => {
@@ -237,6 +239,10 @@ async function mount() {
         sessionStorage.setItem('yt-shuffle-mode', nextSession.modeId);
       } catch {}
       session = nextSession;
+      ({ accountIndex, channelKey } = nextSession);
+      $('mode').value = nextSession.modeId;
+      const mode = selectedMode();
+      $('mode').title = `${mode.label} — ${mode.description}`;
       pendingFeed = null;
       attemptedVideo = null;
       playing = true;
@@ -256,6 +262,7 @@ async function mount() {
       }
     }
     syncPlayer();
+    return true;
   }
   function move(delta) {
     if (!playing || !session || controller || navigating) return;
@@ -267,7 +274,7 @@ async function mount() {
     void saveAndOpen(index);
   }
 
-  async function collect() {
+  async function collect(expectedIdentity) {
     if (initializing || controller || cacheLoading || navigating) return;
     const mode = selectedMode();
     controller = new AbortController();
@@ -286,6 +293,9 @@ async function mount() {
     try {
       ({ accountIndex, channelKey } = await bridge('account', {}, signal));
       signal.throwIfAborted();
+      if (expectedIdentity && (accountIndex !== expectedIdentity.accountIndex || channelKey !== expectedIdentity.channelKey)) {
+        throw new Error('YouTube account or channel changed. Reopen the popup to build a feed.');
+      }
       if (session && (session.accountIndex !== accountIndex || session.channelKey !== channelKey)) session = null;
       pendingFeed = null;
       playing = false;
@@ -405,6 +415,7 @@ async function mount() {
     if (location.hash === ACTIVE_HASH) history.replaceState(null, '', location.pathname + location.search);
     mounted = false;
     closeToolbar = null;
+    toolbarCommands = null;
     window.dispatchEvent(new Event('resize'));
   }
   function onHash() {
@@ -451,14 +462,23 @@ async function mount() {
   window.addEventListener('click', watchLink, true);
   const playerTimer = setInterval(syncPlayer, 1000);
   closeToolbar = exit;
+  toolbarCommands = {
+    get status() {
+      if (controller) return 'building';
+      if (initializing || cacheLoading || navigating) return 'busy';
+      return 'ready';
+    },
+    play: saveAndOpen,
+    build: collect,
+  };
   updateControls();
   try {
     ({ accountIndex, channelKey } = await bridge('account', {}));
     if (closed) return;
-    const saved = await chrome.storage.local.get(STORAGE_KEY);
+    const saved = await chrome.storage.local.get(LEGACY_FEED_KEY);
     if (closed) return;
     // Migrate the previous single saved queue without replacing a newer mode cache.
-    const legacy = restoreSession(saved[STORAGE_KEY]);
+    const legacy = restoreSession(saved[LEGACY_FEED_KEY]);
     if (legacy && legacy.accountIndex === accountIndex && legacy.channelKey === channelKey) {
       const key = feedCacheKey(legacy, legacy.modeId);
       const existing = await chrome.storage.local.get(key);
@@ -488,8 +508,39 @@ export function isToolbarVisible() {
 export function setToolbarVisible(visible) {
   if (visible) {
     try { sessionStorage.setItem(TOOLBAR_HIDDEN_KEY, 'false'); } catch {}
-    void mount();
+    return mount();
   } else closeToolbar?.();
+}
+
+export async function runSurprise(action) {
+  if (!document.querySelector('ytd-app')) {
+    return document.readyState === 'complete' ? 'unsupported' : 'loading';
+  }
+  if (surprisePending) return 'busy';
+  if (toolbarCommands && toolbarCommands.status !== 'ready') return toolbarCommands.status;
+  surprisePending = true;
+  try {
+    const identity = await bridge('account', {});
+    const modeIds = modes.map(mode => mode.id);
+    const keys = modeIds.map(modeId => feedCacheKey(identity, modeId));
+    const saved = await chrome.storage.local.get([...keys, LEGACY_FEED_KEY]);
+    const feed = latestSavedFeed(saved, identity, modeIds);
+    if (action === 'play' && !feed) return 'empty';
+    if (action === 'build' && feed) return 'has-feed';
+
+    if (!mounted) await setToolbarVisible(true);
+    if (!toolbarCommands) return 'busy';
+    if (toolbarCommands.status !== 'ready') return toolbarCommands.status;
+    if (action === 'build') {
+      void toolbarCommands.build(identity);
+      return 'building';
+    }
+    const currentId = location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : null;
+    const opened = await toolbarCommands.play(randomFeedIndex(feed, currentId), feed);
+    return opened ? 'opened' : 'failed';
+  } finally {
+    surprisePending = false;
+  }
 }
 
 try {

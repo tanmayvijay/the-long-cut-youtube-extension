@@ -55,6 +55,30 @@ export function restoreCachedFeed(value, identity, modeId) {
     session.channelKey === identity.channelKey && session.modeId === modeId ? session : null;
 }
 
+export const LEGACY_FEED_KEY = 'shuffle-session';
+
+export function latestSavedFeed(saved, identity, modeIds) {
+  let latest = null;
+  let latestCreatedAt = -Infinity;
+  for (const modeId of modeIds) {
+    const value = saved[feedCacheKey(identity, modeId)] || saved[LEGACY_FEED_KEY];
+    const feed = restoreCachedFeed(value, identity, modeId);
+    const createdAt = Number.isFinite(value?.createdAt) ? value.createdAt : -Infinity;
+    if (feed && (!latest || createdAt > latestCreatedAt)) {
+      latest = feed;
+      latestCreatedAt = createdAt;
+    }
+  }
+  return latest;
+}
+
+export function randomFeedIndex(feed, currentId, random = Math.random) {
+  const currentIndex = feed.videos.findIndex(video => video.id === currentId);
+  const excludeCurrent = currentIndex !== -1 && feed.videos.length > 1;
+  const index = Math.floor(random() * (feed.videos.length - Number(excludeCurrent)));
+  return excludeCurrent && index >= currentIndex ? index + 1 : index;
+}
+
 export function abortError() {
   return new DOMException('Collection stopped', 'AbortError');
 }

@@ -4,6 +4,48 @@ const toggle = document.getElementById('hide-shorts');
 const status = document.getElementById('status');
 let savedValue = false;
 
+const surpriseMessages = {
+  loading: 'YouTube is still loading. Try again in a moment.',
+  unsupported: 'Open a regular YouTube page to use Surprise Me.',
+  busy: 'Wait for the shuffle overlay to finish loading or opening a video, then try again.',
+  empty: 'No saved shuffle for this YouTube channel.',
+  'has-feed': 'A saved shuffle is ready. Click Surprise Me to watch.',
+  building: 'Building a feed. Follow progress in the overlay, then click Surprise Me.',
+  opened: 'Opened a video from your saved shuffle.',
+  failed: 'Could not open your shuffle. Check the overlay for details and try again.',
+};
+
+function setupSurprise(tab, onVisibility) {
+  const button = document.getElementById('surprise-button');
+  const status = document.getElementById('surprise-status');
+  const unavailable = 'Open or refresh a YouTube tab to use Surprise Me.';
+  let build = false;
+  button.addEventListener('click', async () => {
+    const restoreFocus = document.activeElement === button;
+    button.disabled = true;
+    status.textContent = build ? 'Starting feed collection…' : 'Looking for your latest saved shuffle…';
+    try {
+      const state = await chrome.tabs.sendMessage(tab.id, { type: 'shuffle-surprise', build });
+      if (!state?.status) throw new Error('Shuffle commands unavailable');
+      onVisibility(state.visible);
+      build = state.status === 'empty';
+      button.textContent = build ? 'Build feed' : 'Surprise Me';
+      status.textContent = state.error || surpriseMessages[state.status];
+    } catch {
+      const currentTab = await chrome.tabs.get(tab.id).catch(() => null);
+      status.textContent = currentTab?.status === 'loading' ? surpriseMessages.loading : unavailable;
+    } finally {
+      button.disabled = false;
+      if (restoreFocus && document.activeElement === document.body) button.focus();
+    }
+  });
+  return available => {
+    button.disabled = !available && tab?.status !== 'loading';
+    status.textContent = available ? 'Play a random video from your latest saved shuffle.'
+      : tab?.status === 'loading' ? surpriseMessages.loading : unavailable;
+  };
+}
+
 async function setupPopup() {
   // The same settings page is also available as a regular Chrome Options tab.
   if (await chrome.tabs.getCurrent()) return;
@@ -11,6 +53,7 @@ async function setupPopup() {
   document.getElementById('overlay').hidden = false;
   const button = document.getElementById('overlay-toggle');
   const overlayStatus = document.getElementById('overlay-status');
+  let renderSurprise;
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const request = async visible => {
@@ -24,8 +67,12 @@ async function setupPopup() {
       overlayStatus.textContent = visible ? 'On in this tab.' : 'Off in this tab.';
       button.disabled = false;
     }
-    let visible = await request();
-    render(visible);
+    let visible;
+    renderSurprise = setupSurprise(tab, toolbarVisible => {
+      if (typeof toolbarVisible !== 'boolean') return;
+      visible = toolbarVisible;
+      render(visible);
+    });
     button.addEventListener('click', async () => {
       button.disabled = true;
       try {
@@ -36,8 +83,13 @@ async function setupPopup() {
         overlayStatus.textContent = 'Could not change the overlay. Refresh YouTube and reopen this popup.';
       }
     });
+    visible = await request();
+    render(visible);
+    renderSurprise(true);
   } catch {
     overlayStatus.textContent = 'Open or refresh a YouTube tab to use the overlay.';
+    if (renderSurprise) renderSurprise(false);
+    else document.getElementById('surprise-status').textContent = surpriseMessages.unsupported;
   }
 }
 
