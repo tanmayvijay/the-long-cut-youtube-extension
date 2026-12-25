@@ -63,7 +63,7 @@ async function setupPopup() {
     function render(visible) {
       button.textContent = visible ? 'Disable' : 'Enable';
       button.dataset.visible = String(visible);
-      overlayStatus.textContent = visible ? 'On in this tab.' : 'Off in this tab.';
+      overlayStatus.textContent = visible ? 'On across YouTube tabs.' : 'Off across YouTube tabs.';
       button.disabled = false;
       openYouTube.hidden = true;
     }

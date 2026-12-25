@@ -4,17 +4,19 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     void app.then(async module => {
       try {
         const status = await module.runSurprise(message.build === true ? 'build' : 'play');
-        sendResponse({ status, visible: module.isToolbarVisible() });
+        sendResponse({ status, visible: await module.isToolbarVisible() });
       } catch (error) {
-        sendResponse({ status: 'failed', error: error.message, visible: module.isToolbarVisible() });
+        sendResponse({ status: 'failed', error: error.message, visible: await module.isToolbarVisible() });
       }
     }).catch(() => sendResponse(null));
     return true;
   }
   if (message?.type !== 'shuffle-toolbar') return;
-  void app.then(module => {
-    if (typeof message.visible === 'boolean') module.setToolbarVisible(message.visible);
-    sendResponse({ visible: module.isToolbarVisible() });
+  void app.then(async module => {
+    const visible = typeof message.visible === 'boolean'
+      ? await module.setToolbarVisible(message.visible)
+      : await module.isToolbarVisible();
+    sendResponse({ visible });
   }).catch(() => sendResponse(null));
   return true;
 });

@@ -3,36 +3,50 @@
    STORY: Collect once, watch and read comments, explore related videos, return to the queue.
    FIRST VIEWPORT: Unmodified native page with a bottom floating shuffle toolbar.
    FORM: User-approved floating controls without page-layout adjustments. */
-:host { all: initial; color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; color: #f3f5f7; }
+:host {
+  all: initial;
+  color-scheme: dark;
+  --surface: #191f29;
+  --raised: #232d3b;
+  --hover: #303d50;
+  --line: #343e4e;
+  --muted: #b2bfd0;
+  --accent: #bfd6f2;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  color: #dae3ef;
+}
 * { box-sizing: border-box; }
 .shell { position: fixed; inset: 0; z-index: 2147483500; pointer-events: none; }
-.toolbar { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 6px; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px; background: #111318; border: 1px solid #363d49; border-radius: 12px; box-shadow: 0 8px 28px #0006; pointer-events: auto; z-index: 1; }
-.brand { flex: none; margin-inline: 2px; }
-button, select { color: inherit; background: #1c2028; border: 1px solid #363d49; border-radius: 8px; height: 40px; cursor: pointer; }
+.toolbar { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 5px 8px; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 5px 18px #0005; pointer-events: auto; z-index: 1; }
+.brand { flex: none; width: 26px; height: 26px; margin-inline: 2px 5px; }
+button, select { color: inherit; background: transparent; border: 0; border-radius: 8px; height: 40px; cursor: pointer; }
 button { width: 40px; padding: 0; display: grid; place-items: center; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .play-icon { fill: currentColor; stroke-width: 1; }
-#bookmark[aria-pressed="true"] { color: #9bc2ff; }
+#bookmark[aria-pressed="true"] { color: var(--accent); }
 #bookmark[aria-pressed="true"] svg { fill: currentColor; }
 select { max-width: 190px; padding: 0 8px; font: inherit; }
 @supports (appearance: base-select) {
   select, select::picker(select) { appearance: base-select; }
-  select { width: 52px; gap: 4px; }
-  select > button { all: unset; }
-  select::picker-icon { color: #b5bdcb; }
-  select::picker(select) { min-width: max-content; padding: 4px; color: #f3f5f7; background: #161920; border: 1px solid #363d49; border-radius: 8px; box-shadow: 0 8px 24px #0006; }
-  select option { gap: 8px; border-radius: 4px; padding: 8px 10px; }
-  select option:hover, select option:focus-visible { background: #2a303b; }
-  select option::checkmark { order: 1; margin-inline-start: auto; color: #9bc2ff; }
+  select { width: 50px; min-height: 0; padding: 0; }
+  select > button { all: unset; display: flex; flex: 1; align-items: center; justify-content: center; gap: 4px; }
+  select::picker-icon { display: none; }
+  .mode-chevron { width: 12px; height: 12px; color: var(--muted); }
+  select::picker(select) { min-width: max-content; padding: 4px; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 5px 18px #0005; }
+  select option { gap: 8px; border-radius: 6px; padding: 8px 10px; }
+  select option:hover, select option:focus-visible { background: var(--hover); }
+  select option::checkmark { order: 1; margin-inline-start: auto; color: var(--accent); }
   .mode-icon { font-size: 19px; line-height: 1; }
+  selectedcontent { display: grid; place-items: center; width: 18px; height: 20px; }
   selectedcontent .mode-label { display: none; }
 }
-button:enabled:hover, select:enabled:hover { background: #2a303b; border-color: #687589; }
-button:focus-visible, select:focus-visible { outline: 2px solid #9bc2ff; outline-offset: 2px; }
+button:enabled:hover, select:enabled:hover, select:open { background: var(--hover); }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 button:disabled, select:disabled { opacity: .45; cursor: default; }
-button.primary { background: #9bc2ff; color: #122442; border-color: #9bc2ff; }
-button.primary:enabled:hover { background: #b6d2ff; }
-.rail { display: flex; align-items: center; justify-content: center; gap: 4px; padding-inline-start: 6px; border-inline-start: 1px solid #363d49; }
+button.primary { background: #364b65; color: var(--accent); border-radius: 10px; }
+button.primary:enabled:hover { background: #435b77; }
+.rail { display: flex; align-items: center; justify-content: center; gap: 4px; padding-inline: 2px; border-radius: 11px; background: var(--raised); }
 .rail button:disabled { pointer-events: none; }
 #collection-status { flex: 0 1 100%; max-width: 258px; margin: 0; text-align: center; color: #b5bdcb; font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .notice { position: absolute; top: 72px; right: 16px; max-width: min(520px, calc(100vw - 32px)); background: #1c2028; color: #b5bdcb; line-height: 1.5; border: 1px solid #687589; border-radius: 8px; padding: 12px 16px; box-shadow: 0 6px 24px #0006; pointer-events: auto; }
@@ -41,4 +55,14 @@ button.primary:enabled:hover { background: #b6d2ff; }
 @media (max-width: 720px) {
   .toolbar { bottom: 8px; max-width: calc(100% - 16px); }
 }
-@media (prefers-reduced-motion: no-preference) { button { transition: background-color 120ms ease-out, border-color 120ms ease-out; } }
+@media (max-width: 360px) {
+  .toolbar { gap: 3px; padding-inline: 6px; }
+  .brand { margin-inline: 2px; }
+  button { width: 36px; }
+  .rail { gap: 2px; }
+}
+@media (forced-colors: active) {
+  .toolbar, .rail { border: 1px solid ButtonBorder; }
+  button.primary { border: 1px solid ButtonText; }
+}
+@media (prefers-reduced-motion: no-preference) { button, select { transition: background-color 120ms ease-out; } }

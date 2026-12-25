@@ -14,7 +14,7 @@ A local Manifest V3 Chrome extension that opens full native YouTube watch pages 
 
 No build, API key, npm install, or OAuth setup is required. After editing extension code, reload it on `chrome://extensions` and reload its YouTube tab.
 
-The extension icon opens a Chrome popup with settings. **Enable** or **Disable** shows or hides the floating shuffle toolbar in the current YouTube tab. The toolbar starts hidden in new tabs.
+The extension icon opens a Chrome popup with settings. **Enable** or **Disable** shows or hides the floating shuffle toolbar across YouTube tabs. Chrome remembers the choice for new tabs and after browser restarts. The toolbar is off until first enabled.
 On other sites, **Open YouTube** opens YouTube Home in a new tab. The popup groups shuffle controls, YouTube view preferences, and your saved videos separately.
 
 ## Hide YouTube Shorts
@@ -54,7 +54,7 @@ Caches persist in `chrome.storage.local` across reloads and Chrome restarts, unt
 
 Next/Previous and Play use YouTube's native in-page navigation rather than reloading the document. The toolbar stays mounted, and the view scrolls smoothly to the top of the video (instant scrolling with reduced-motion enabled). The address bar still updates to the current video's URL, as it does when following normal YouTube links. There can still be a video-loading delay. If YouTube does not complete navigation, the extension reports an error instead of forcing a full reload. Revisiting a video uses YouTube's normal playback-resume behavior; the extension remembers the last video, not its playback timestamp. Browser autoplay rules can require pressing Play in YouTube's player.
 
-The toolbar can be enabled on ordinary YouTube pages without a special URL. Shuffle playback activation and toolbar visibility are remembered in tab-local session storage. Merely showing the toolbar does not start a saved queue or take control of current playback.
+The toolbar can be enabled on ordinary YouTube pages without a special URL. Overlay visibility is shared across YouTube tabs, while shuffle playback activation is remembered separately in each tab. Merely showing the toolbar does not start a saved queue or take control of current playback.
 
 ### Skip recent videos
 

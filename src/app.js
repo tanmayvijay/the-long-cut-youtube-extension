@@ -3,11 +3,10 @@ import { extractInitialData, extractVideos, extractContinuation, collectRelatedV
 import { shuffleByChannel, uniqueVideos, restoreSession, feedCacheKey, restoreCachedFeed, delay, abortError } from './core.js';
 import { modes } from './modes.js';
 import { LEGACY_FEED_KEY, latestSavedFeed, randomFeedIndex } from './core.js';
-import { watchHideShorts } from './preferences.js';
+import { SHOW_SHUFFLE_OVERLAY, watchBooleanPreference, watchHideShorts } from './preferences.js';
 import { DURATION_RANGE, createDurationFilter, normalizeDurationRange } from './core.js';
 
 const ACTIVE_HASH = '#yt-shuffle';
-const TOOLBAR_HIDDEN_KEY = 'yt-shuffle-hidden';
 let mounted = false;
 let closeToolbar = null;
 let toolbarCommands = null;
@@ -101,7 +100,10 @@ async function mount() {
     <div class="toolbar" role="region" aria-label="The Long Cut controls">
       <img class="brand" src="${chrome.runtime.getURL('icons/icon-32.png')}" alt="" title="The Long Cut" width="28" height="28">
       <select aria-label="Video source mode" id="mode" disabled>
-        <button type="button"><selectedcontent></selectedcontent></button>
+        <button type="button">
+          <selectedcontent></selectedcontent>
+          <svg class="mode-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>
+        </button>
       </select>
       <button id="reload" aria-label="Reload feed" title="Reload feed" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v5h-5M20 10a8 8 0 1 0 .1 4"/></svg>
@@ -479,7 +481,10 @@ async function mount() {
     if (target instanceof Element && (target.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"]), [role="textbox"]') || target.isContentEditable)) return;
     // The native page keeps its keyboard behavior, including comment navigation and dialogs.
     if (!event.composedPath().includes(host)) return;
-    if (event.key === 'Escape' && !document.fullscreenElement) { event.preventDefault(); exit(); }
+    if (event.key === 'Escape' && !document.fullscreenElement) {
+      event.preventDefault();
+      void setToolbarVisible(false).catch(() => say('Could not disable the overlay. Try again.', true));
+    }
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (target instanceof Element && target.closest('#movie_player, [role="slider"], [role="menu"], [role="listbox"]')) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -519,7 +524,6 @@ async function mount() {
     if (originalAutoplay === true && toggle?.getAttribute('aria-checked') === 'false') toggle.click();
     try { sessionStorage.removeItem('yt-shuffle-original-autoplay'); } catch {}
     try { sessionStorage.removeItem('yt-shuffle-active'); } catch {}
-    try { sessionStorage.setItem(TOOLBAR_HIDDEN_KEY, 'true'); } catch {}
     host.remove();
     if (location.hash === ACTIVE_HASH) history.replaceState(null, '', location.pathname + location.search);
     mounted = false;
@@ -613,18 +617,36 @@ async function mount() {
   syncPlayer();
 }
 
-export function isToolbarVisible() {
+export async function isToolbarVisible() {
+  await toolbarPreferenceReady;
   return mounted;
 }
 
-export function setToolbarVisible(visible) {
-  if (visible) {
-    try { sessionStorage.setItem(TOOLBAR_HIDDEN_KEY, 'false'); } catch {}
-    return mount();
-  } else closeToolbar?.();
+let toolbarPreferenceVersion = 0;
+let toolbarInitialization;
+
+function applyToolbarVisibility(visible) {
+  if (!visible) closeToolbar?.();
+  else if (!mounted) toolbarInitialization = mount();
+}
+
+const toolbarPreferenceReady = watchBooleanPreference(SHOW_SHUFFLE_OVERLAY, visible => {
+  toolbarPreferenceVersion++;
+  applyToolbarVisibility(visible);
+}).catch(error => console.error('The Long Cut could not read the shuffle overlay setting.', error));
+
+export async function setToolbarVisible(visible) {
+  await toolbarPreferenceReady;
+  await chrome.storage.local.set({ [SHOW_SHUFFLE_OVERLAY]: visible });
+  // Reconcile with the latest stored value even if Chrome has not delivered onChanged yet.
+  const version = toolbarPreferenceVersion;
+  const saved = await chrome.storage.local.get(SHOW_SHUFFLE_OVERLAY);
+  if (version === toolbarPreferenceVersion) applyToolbarVisibility(saved[SHOW_SHUFFLE_OVERLAY] === true);
+  return mounted;
 }
 
 export async function runSurprise(action) {
+  await toolbarPreferenceReady;
   if (!document.querySelector('ytd-app')) {
     return document.readyState === 'complete' ? 'unsupported' : 'loading';
   }
@@ -641,6 +663,7 @@ export async function runSurprise(action) {
     if (action === 'build' && feed) return 'has-feed';
 
     if (!mounted) await setToolbarVisible(true);
+    await toolbarInitialization;
     if (!toolbarCommands) return 'busy';
     if (toolbarCommands.status !== 'ready') return toolbarCommands.status;
     if (action === 'build') {
@@ -654,12 +677,6 @@ export async function runSurprise(action) {
     surprisePending = false;
   }
 }
-
-try {
-  const hidden = sessionStorage.getItem(TOOLBAR_HIDDEN_KEY);
-  // Restore explicit choices and sessions already playing before the popup was added.
-  if (hidden === 'false' || (hidden === null && sessionStorage.getItem('yt-shuffle-active') === 'true')) void mount();
-} catch {}
 
 export function getYouTubeIdentity() {
   return bridge('account', {});

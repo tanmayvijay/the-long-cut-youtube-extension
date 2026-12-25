@@ -76,15 +76,15 @@ try {
     return { play: root.getElementById('play'), notice: notice.textContent };
   }
 
-  setToolbarVisible(true);
+  await setToolbarVisible(true);
   const withCache = await collect();
   check(withCache.notice.includes('No new videos left'), 'All-recent collection did not report exclusion');
   check(!withCache.play.disabled && withCache.play.title.includes('2 of 2'), 'Saved feed lost its resume position');
   check(cacheWrites === 0 && data[cacheKey] === savedFeed, 'All-recent collection overwrote the cache');
 
-  setToolbarVisible(false);
+  await setToolbarVisible(false);
   delete data[cacheKey];
-  setToolbarVisible(true);
+  await setToolbarVisible(true);
   const withoutCache = await collect();
   check(withoutCache.play.disabled && !data[cacheKey], 'All-recent collection created a playable queue');
 

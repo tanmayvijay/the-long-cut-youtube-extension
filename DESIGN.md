@@ -12,7 +12,7 @@ A bottom-centered icon toolbar holds the extension logo, mode picker, Reload/Pau
 ## Interaction
 Manual navigation with buttons, ArrowUp/ArrowDown when extension controls have focus, and deliberate wheel gestures across the whole Previous/Play/Next group. Normal page scrolling and keyboard interactions must continue to work in comments, player controls, and native dialogs. Related-video clicks open their complete watch page without changing queue position; Play returns to that position. At the end of a video, wait. Respect reduced motion, show visible keyboard focus, and make loading, partial collection, cancellation, and errors explicit.
 
-The extension icon opens a scrollable Chrome popup with preferences and an Enable/Disable button for the active YouTube tab's toolbar. The toolbar starts hidden in new tabs. Showing it alone does not activate shuffle playback. Pause stops collection and keeps the videos already found; Disable hides the toolbar.
+The extension icon opens a scrollable Chrome popup with preferences and an Enable/Disable button for the shuffle toolbar. The choice persists across all YouTube tabs and Chrome restarts. Showing the toolbar alone does not activate shuffle playback. Pause stops collection and keeps the videos already found.
 
 Next/Previous and Play dispatch YouTube's native in-page navigation and keep the toolbar mounted. Scroll back to the video at the top after navigation, smoothly unless reduced motion is requested. Do not animate or replace the entire native page. Commit the last-watched feed entry after navigation completes; a failed navigation must not advance the cached resume position.
 

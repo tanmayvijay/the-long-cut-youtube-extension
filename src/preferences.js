@@ -1,6 +1,7 @@
 export const HIDE_SHORTS = 'hideShorts';
 export const HIDE_HOME_FEED = 'hideHomeFeed';
 export const HIDE_WATCH_RELATED = 'hideWatchRelated';
+export const SHOW_SHUFFLE_OVERLAY = 'showShuffleOverlay';
 
 export function watchHideShorts(apply) {
   return watchBooleanPreference(HIDE_SHORTS, apply);
