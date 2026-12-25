@@ -45,10 +45,6 @@ function bridge(type, args, signal) {
   });
 }
 
-export function getYouTubeIdentity() {
-  return bridge('account', {});
-}
-
 function createSource(signal) {
   let relatedRequests = 0;
   return {
@@ -575,3 +571,7 @@ try {
   // Restore explicit choices and sessions already playing before the popup was added.
   if (hidden === 'false' || (hidden === null && sessionStorage.getItem('yt-shuffle-active') === 'true')) void mount();
 } catch {}
+
+export function getYouTubeIdentity() {
+  return bridge('account', {});
+}

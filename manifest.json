@@ -32,11 +32,11 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["src/saved-videos.js"],
+      "resources": ["icons/icon-32.png", "src/app.js", "src/core.js", "src/modes.js", "src/preferences.js", "src/youtube-data.js", "src/viewer.css"],
       "matches": ["https://www.youtube.com/*"]
     },
     {
-      "resources": ["icons/icon-32.png", "src/app.js", "src/core.js", "src/modes.js", "src/preferences.js", "src/youtube-data.js", "src/viewer.css"],
+      "resources": ["src/saved-videos.js"],
       "matches": ["https://www.youtube.com/*"]
     }
   ]
