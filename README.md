@@ -54,6 +54,12 @@ Next/Previous and Play use YouTube's native in-page navigation rather than reloa
 
 The toolbar can be enabled on ordinary YouTube pages without a special URL. Shuffle playback activation and toolbar visibility are remembered in tab-local session storage. Merely showing the toolbar does not start a saved queue or take control of current playback.
 
+### Skip recent videos
+
+In **Settings → Shuffle history**, turn on **Skip recent videos** to leave out videos you opened with the shuffle controls in the past 30 days, including videos you immediately skipped. Ordinary YouTube navigation and related-video clicks do not count. The setting is off by default and affects only new shuffles; it does not change a saved feed or its playback position. If no eligible videos remain, the existing feed is kept.
+
+History stays in this Chrome profile and is shared between modes for the same YouTube account/channel. It retains up to 1,000 recent video entries across the profile. Turning the setting off stops recording and filtering. **Clear shuffle history** removes the history for all accounts/channels in the profile without changing their saved feeds or the setting.
+
 ## Add a mode
 
 Add an entry to `modes` in `src/modes.js`. It appears in the selector automatically:

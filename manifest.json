@@ -32,7 +32,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["icons/icon-32.png", "src/app.js", "src/core.js", "src/modes.js", "src/preferences.js", "src/youtube-data.js", "src/viewer.css"],
+      "resources": ["icons/icon-32.png", "src/app.js", "src/core.js", "src/modes.js", "src/preferences.js", "src/recent-shuffle.js", "src/youtube-data.js", "src/viewer.css"],
       "matches": ["https://www.youtube.com/*"]
     }
   ]

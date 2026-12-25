@@ -13,6 +13,19 @@
       <p class="brand">The Long <span>Cut</span></p>
       <h1>Settings</h1>
     </header>
+    <section id="recent-shuffle" aria-labelledby="recent-shuffle-heading">
+      <h2 id="recent-shuffle-heading">Shuffle history</h2>
+      <label class="preference" for="skip-recent-shuffle">
+        <span>
+          <strong id="skip-recent-label">Skip recent videos</strong>
+          <span id="skip-recent-description">New shuffles skip videos you opened with the shuffle controls in the past 30 days, even if you moved on without watching. History stays in this Chrome profile.</span>
+        </span>
+        <input type="checkbox" id="skip-recent-shuffle" aria-labelledby="skip-recent-label" aria-describedby="skip-recent-description" disabled>
+      </label>
+      <button type="button" id="clear-recent-shuffle">Clear shuffle history</button>
+      <p id="recent-shuffle-status" role="status"></p>
+    </section>
+    <script type="module" src="recent-shuffle-options.js"></script>
     <section id="overlay" aria-labelledby="overlay-heading" hidden>
       <div class="preference">
         <div>

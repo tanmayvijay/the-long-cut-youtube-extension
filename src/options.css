@@ -7,6 +7,14 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 main { max-width: 560px; margin-inline: auto; padding: clamp(24px, 8vw, 72px) 20px; }
+#recent-shuffle { margin-bottom: 16px; }
+#skip-recent-description { display: block; margin-top: 4px; color: #b5bdcb; }
+#clear-recent-shuffle { margin-top: 8px; padding: 8px 12px; min-height: 40px; font: inherit; color: inherit; background: transparent; border: 1px solid #687589; border-radius: 8px; cursor: pointer; }
+#clear-recent-shuffle:enabled:hover { background: #1c2028; border-color: #9bc2ff; }
+#clear-recent-shuffle:focus-visible { outline: 2px solid #9bc2ff; outline-offset: 4px; }
+#clear-recent-shuffle:disabled { opacity: .5; cursor: default; }
+#recent-shuffle-status { margin: 4px 0 0; color: #b5bdcb; }
+#recent-shuffle-status:empty { margin: 0; }
 header { margin-bottom: 32px; }
 .brand { margin: 0 0 4px; font-weight: 650; }
 .brand span { color: #9bc2ff; }

@@ -2,6 +2,7 @@ import { extractInitialData, extractVideos, extractContinuation, collectRelatedV
 import { shuffle, uniqueVideos, restoreSession, feedCacheKey, restoreCachedFeed, delay, abortError } from './core.js';
 import { modes } from './modes.js';
 import { watchHideShorts } from './preferences.js';
+import { readRecentShuffleIds, recordShuffleOpen } from './recent-shuffle.js';
 
 const ACTIVE_HASH = '#yt-shuffle';
 const STORAGE_KEY = 'shuffle-session';
@@ -226,10 +227,13 @@ async function mount() {
       if (closed) return;
       nextSession.lastWatchedVideoId = id;
       nextSession.lastWatchedAt = Date.now();
+      const historySaved = recordShuffleOpen(nextSession, id, nextSession.lastWatchedAt)
+        .then(() => true, () => false);
       let cacheError = null;
       try {
         await chrome.storage.local.set({ [feedCacheKey(nextSession, nextSession.modeId)]: nextSession });
       } catch (error) { cacheError = error; }
+      const savedHistory = await historySaved;
       if (closed) return;
       try {
         if (cacheError) sessionStorage.removeItem('yt-shuffle-active');
@@ -242,6 +246,7 @@ async function mount() {
       playing = true;
       window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
       if (cacheError) say(`Playing in this tab, but your place could not be saved: ${cacheError.message}`, true);
+      else if (!savedHistory) say('Playing in this tab, but recent shuffle history could not be saved.', true);
       else say('');
     } catch (error) {
       if (!closed) say(`Could not open your feed: ${error.message}`, true);
@@ -280,6 +285,8 @@ async function mount() {
     updateControls();
     if (restoreFocus) $('pause').focus();
     let collected = [];
+    let recentIds = new Set();
+    let historyUnavailable = false;
     let cacheResult = false;
     let message;
     let persistent = false;
@@ -290,13 +297,19 @@ async function mount() {
       pendingFeed = null;
       playing = false;
       try { sessionStorage.removeItem('yt-shuffle-active'); } catch {}
+      try {
+        recentIds = await readRecentShuffleIds({ accountIndex, channelKey });
+      } catch { historyUnavailable = true; }
+      signal.throwIfAborted();
       progress.textContent = 'Reading your subscription feed…';
       collected = await mode.collect({
         source: createSource(signal), signal,
         wait: () => delay(900, signal),
         report: ({ videos, message }) => {
           collected = uniqueVideos(videos);
-          progress.textContent = message;
+          const eligibleCount = collected.filter(video => !recentIds.has(video.id)).length;
+          progress.textContent = eligibleCount === collected.length ? message
+            : `${message} · ${eligibleCount.toLocaleString()} after skipping repeats`;
         },
       });
       cacheResult = true;
@@ -308,6 +321,21 @@ async function mount() {
     }
     if (closed) return;
     $('pause').disabled = true;
+    const eligible = collected.filter(video => !recentIds.has(video.id));
+    const excluded = collected.length - eligible.length;
+    if (historyUnavailable) {
+      message += ' Recent shuffle history could not be read; repeats may be included.';
+      persistent = true;
+    } else if (excluded) {
+      if (eligible.length) {
+        message += ` Skipped ${excluded.toLocaleString()} recent ${excluded === 1 ? 'video' : 'videos'}.`;
+      } else {
+        const noEligible = 'No new videos left after skipping recent plays. Your saved feed, if any, is unchanged.';
+        message = cacheResult && !signal.aborted ? noEligible : `${message} ${noEligible}`;
+        persistent = true;
+      }
+      collected = eligible;
+    }
     if (collected.length) {
       pendingFeed = { version: 1, videos: shuffle(uniqueVideos(collected)), index: 0, modeId: mode.id, accountIndex, channelKey, createdAt: Date.now() };
       message += ` ${pendingFeed.videos.length.toLocaleString()} videos available. Press Play to watch.`;
