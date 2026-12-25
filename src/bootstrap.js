@@ -7,6 +7,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }).catch(() => sendResponse(null));
   return true;
 });
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type !== 'saved-videos-identity') return;
+  void app.then(module => module.getYouTubeIdentity()).then(sendResponse, () => sendResponse(null));
+  return true;
+});
 void app.catch(error => {
   console.error('The Long Cut could not start. Reload the tab after reloading the extension.', error);
 });

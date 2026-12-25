@@ -1,3 +1,4 @@
+import { readSavedVideo, savedVideoPrefix, saveVideo } from './saved-videos.js';
 import { extractInitialData, extractVideos, extractContinuation, collectRelatedVideos } from './youtube-data.js';
 import { shuffle, uniqueVideos, restoreSession, feedCacheKey, restoreCachedFeed, delay, abortError } from './core.js';
 import { modes } from './modes.js';
@@ -42,6 +43,10 @@ function bridge(type, args, signal) {
     signal?.addEventListener('abort', abort, { once: true });
     window.postMessage({ source: 'yt-shuffle-extension', id, type, ...args }, location.origin);
   });
+}
+
+export function getYouTubeIdentity() {
+  return bridge('account', {});
 }
 
 function createSource(signal) {
@@ -112,6 +117,9 @@ async function mount() {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>
         </button>
       </nav>
+      <button id="bookmark" aria-label="Save for later" aria-pressed="false" title="Save for later" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4Z"/></svg>
+      </button>
       <p id="collection-status" role="status" hidden></p>
     </div>
     <div class="notice" role="status" aria-live="polite"></div>
@@ -121,6 +129,7 @@ async function mount() {
   const $ = id => root.getElementById(id);
   const rail = root.querySelector('.rail');
   const notice = root.querySelector('.notice');
+  const bookmark = $('bookmark');
   for (const mode of modes) {
     const option = document.createElement('option');
     option.value = mode.id;
@@ -154,6 +163,9 @@ async function mount() {
   let noticeTimer;
   let attemptedVideo = null;
   let originalAutoplay = null;
+  let bookmarkKey = null;
+  let bookmarkRead = 0;
+  let savingBookmark = false;
   try {
     const autoplay = sessionStorage.getItem('yt-shuffle-original-autoplay');
     if (autoplay !== null) originalAutoplay = autoplay === 'true';
@@ -165,6 +177,65 @@ async function mount() {
     if (!persistent) noticeTimer = setTimeout(() => { notice.textContent = ''; }, 6500);
   }
   function selectedMode() { return modes.find(mode => mode.id === $('mode').value); }
+
+  function currentBookmark() {
+    if (!playing || !session || initializing || cacheLoading || controller || navigating) return null;
+    const video = session.videos[session.index];
+    const prefix = savedVideoPrefix(session);
+    if (!prefix || location.pathname !== '/watch' || new URLSearchParams(location.search).get('v') !== video.id) return null;
+    return { key: prefix + video.id, prefix, video };
+  }
+
+  function showBookmark(saved) {
+    bookmark.setAttribute('aria-pressed', String(saved));
+    bookmark.title = saved ? 'Remove from Saved for later' : 'Save for later';
+  }
+
+  async function syncBookmark() {
+    const key = currentBookmark()?.key ?? null;
+    if (key === bookmarkKey) return;
+    bookmarkKey = key;
+    const read = ++bookmarkRead;
+    showBookmark(false);
+    bookmark.disabled = true;
+    if (!key) return;
+    try {
+      const entries = await chrome.storage.local.get(key);
+      if (!closed && read === bookmarkRead) {
+        showBookmark(Boolean(readSavedVideo(key, entries[key])));
+        bookmark.disabled = false;
+      }
+    } catch (error) {
+      console.error('The Long Cut could not read this bookmark.', error);
+    }
+  }
+
+  function updateBookmarkFromStorage(changes) {
+    if (!bookmarkKey || !Object.hasOwn(changes, bookmarkKey)) return;
+    ++bookmarkRead;
+    showBookmark(Boolean(readSavedVideo(bookmarkKey, changes[bookmarkKey].newValue)));
+    bookmark.disabled = false;
+  }
+
+  async function toggleBookmark() {
+    const entry = currentBookmark();
+    if (!entry || bookmark.disabled || savingBookmark) return;
+    const remove = bookmark.getAttribute('aria-pressed') === 'true';
+    savingBookmark = true;
+    try {
+      const identity = await getYouTubeIdentity();
+      if (closed || currentBookmark()?.key !== entry.key) return;
+      if (savedVideoPrefix(identity) !== entry.prefix) {
+        say('YouTube channel changed. Reload the feed before saving videos.');
+        return;
+      }
+      if (remove) await chrome.storage.local.remove(entry.key);
+      else await saveVideo(entry.prefix, entry.video);
+      if (!closed) say(remove ? 'Removed from Saved for later.' : 'Saved for later. Find it in the extension menu.');
+    } catch {
+      if (!closed) say('Could not update Saved for later. Try again.');
+    } finally { savingBookmark = false; }
+  }
 
   async function loadModeCache() {
     const read = ++cacheRead;
@@ -204,6 +275,7 @@ async function mount() {
     $('play').title = feed ? `Play feed · ${feed.index + 1} of ${feed.videos.length}` : 'Use Reload to build a feed first';
     $('previous').disabled = !canNavigate || session.index <= 0;
     $('next').disabled = !canNavigate || session.index >= session.videos.length - 1;
+    void syncBookmark();
   }
 
   async function saveAndOpen(index, feed = session) {
@@ -336,6 +408,7 @@ async function mount() {
     if (playing && !controller && !navigating) say('Video finished. Scroll or press ↓ when you’re ready for the next one.', true);
   }
   function syncPlayer() {
+    void syncBookmark();
     if (!playing || !session || controller || navigating) return;
     const player = document.querySelector('#movie_player');
     const toggle = player?.querySelector('.ytp-autonav-toggle-button');
@@ -395,6 +468,8 @@ async function mount() {
     window.removeEventListener('wheel', wheel, true);
     window.removeEventListener('hashchange', onHash);
     window.removeEventListener('click', watchLink, true);
+    document.removeEventListener('yt-navigate-finish', syncBookmark);
+    chrome.storage.local.onChanged.removeListener(updateBookmarkFromStorage);
     // Restore autoplay only if we disabled it in this document.
     const toggle = document.querySelector('.ytp-autonav-toggle-button');
     if (originalAutoplay === true && toggle?.getAttribute('aria-checked') === 'false') toggle.click();
@@ -445,6 +520,9 @@ async function mount() {
   });
   $('previous').addEventListener('click', () => move(-1));
   $('next').addEventListener('click', () => move(1));
+  bookmark.addEventListener('click', () => void toggleBookmark());
+  document.addEventListener('yt-navigate-finish', syncBookmark);
+  chrome.storage.local.onChanged.addListener(updateBookmarkFromStorage);
   window.addEventListener('keydown', keydown, true);
   window.addEventListener('wheel', wheel, { capture: true, passive: false });
   window.addEventListener('hashchange', onHash);
