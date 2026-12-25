@@ -24,6 +24,34 @@ export function shuffle(videos, random = Math.random) {
   return result;
 }
 
+export function shuffleByChannel(videos, random = Math.random) {
+  const channels = new Map();
+  for (const video of shuffle(videos, random)) {
+    // An unknown creator gives no reason to group two videos together.
+    const channel = (typeof video.channel === 'string' && video.channel.trim()) || Symbol();
+    if (!channels.has(channel)) channels.set(channel, []);
+    channels.get(channel).push(video);
+  }
+
+  const result = [];
+  let previousChannel;
+  while (channels.size) {
+    // Use the largest remaining group other than the previous one, breaking ties in shuffled order.
+    let nextChannel = previousChannel;
+    let largest = 0;
+    for (const [channel, group] of channels) {
+      if (channel === previousChannel || group.length <= largest) continue;
+      nextChannel = channel;
+      largest = group.length;
+    }
+    const group = channels.get(nextChannel);
+    result.push(group.pop());
+    if (!group.length) channels.delete(nextChannel);
+    previousChannel = nextChannel;
+  }
+  return result;
+}
+
 export function restoreSession(value) {
   if (!value || value.version !== 1 || !Array.isArray(value.videos)) return null;
   const videos = uniqueVideos(value.videos);

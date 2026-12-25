@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shuffle, uniqueVideos, restoreSession, feedCacheKey, restoreCachedFeed } from '../src/core.js';
+import { shuffle, shuffleByChannel, uniqueVideos, restoreSession, feedCacheKey, restoreCachedFeed } from '../src/core.js';
 import { modes } from '../src/modes.js';
 
 const video = n => ({ id: String(n).padStart(11, '0'), title: `Video ${n}` });
@@ -28,6 +28,33 @@ test('shuffle preserves every unique item and does not mutate the source', () =>
   assert.equal(new Set(result.map(item => item.id)).size, 1000);
   assert.notDeepEqual(result, source);
   assert.deepEqual(new Set(result), new Set(source));
+});
+
+test('channel shuffle separates creators when possible and preserves every video', () => {
+  const source = ['A', ' A ', 'A', 'A', 'B', 'B', 'C'].map((channel, i) => ({ ...video(i), channel }));
+  const snapshot = [...source];
+  const result = shuffleByChannel(source, () => 0);
+  assert.deepEqual(source, snapshot);
+  assert.equal(result.length, source.length);
+  assert.deepEqual(new Set(result), new Set(source));
+  assert.ok(result.slice(1).every((item, i) => item.channel.trim() !== result[i].channel.trim()));
+  assert.notDeepEqual(shuffleByChannel(source, () => 0.99), result);
+});
+
+test('channel shuffle keeps dominant-channel videos even when repeats are unavoidable', () => {
+  const source = ['A', 'A', 'A', 'A', 'A', 'A', 'B', 'C'].map((channel, i) => ({ ...video(i), channel }));
+  const result = shuffleByChannel(source, () => 0);
+  assert.equal(result.length, source.length);
+  assert.deepEqual(new Set(result), new Set(source));
+  assert.equal(result.slice(1).filter((item, i) => item.channel === result[i].channel).length, 3);
+});
+
+test('channel shuffle treats missing and blank creator names as independent videos', () => {
+  const unknown = [video(0), { ...video(1), channel: '' }, { ...video(2), channel: '  ' }];
+  assert.deepEqual(shuffleByChannel(unknown, () => 0), shuffle(unknown, () => 0));
+  const source = [...unknown, ...[3, 4, 5, 6].map(i => ({ ...video(i), channel: 'A' }))];
+  const result = shuffleByChannel(source, () => 0);
+  assert.deepEqual(result.map(item => item.channel === 'A'), [true, false, true, false, true, false, true]);
 });
 
 test('queue restores safely from malformed local data and clamps bounds', () => {

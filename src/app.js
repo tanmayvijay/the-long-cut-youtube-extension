@@ -1,5 +1,5 @@
 import { extractInitialData, extractVideos, extractContinuation, collectRelatedVideos } from './youtube-data.js';
-import { shuffle, uniqueVideos, restoreSession, feedCacheKey, restoreCachedFeed, delay, abortError } from './core.js';
+import { shuffleByChannel, uniqueVideos, restoreSession, feedCacheKey, restoreCachedFeed, delay, abortError } from './core.js';
 import { modes } from './modes.js';
 import { watchHideShorts } from './preferences.js';
 
@@ -309,7 +309,7 @@ async function mount() {
     if (closed) return;
     $('pause').disabled = true;
     if (collected.length) {
-      pendingFeed = { version: 1, videos: shuffle(uniqueVideos(collected)), index: 0, modeId: mode.id, accountIndex, channelKey, createdAt: Date.now() };
+      pendingFeed = { version: 1, videos: shuffleByChannel(uniqueVideos(collected)), index: 0, modeId: mode.id, accountIndex, channelKey, createdAt: Date.now() };
       message += ` ${pendingFeed.videos.length.toLocaleString()} videos available. Press Play to watch.`;
       if (cacheResult) {
         progress.textContent = 'Saving your feed…';
