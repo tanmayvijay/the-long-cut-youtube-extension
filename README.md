@@ -15,6 +15,7 @@ A local Manifest V3 Chrome extension that opens full native YouTube watch pages 
 No build, API key, npm install, or OAuth setup is required. After editing extension code, reload it on `chrome://extensions` and reload its YouTube tab.
 
 The extension icon opens a Chrome popup with settings. **Enable** or **Disable** shows or hides the floating shuffle toolbar in the current YouTube tab. The toolbar starts hidden in new tabs.
+On other sites, **Open YouTube** opens YouTube Home in a new tab. The popup groups shuffle controls, YouTube view preferences, and your saved videos separately.
 
 ## Hide YouTube Shorts
 

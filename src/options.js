@@ -16,7 +16,7 @@ const surpriseMessages = {
 function setupSurprise(tab, onVisibility) {
   const button = document.getElementById('surprise-button');
   const status = document.getElementById('surprise-status');
-  const unavailable = 'Open or refresh a YouTube tab to use Surprise Me.';
+  const unavailable = 'Available on YouTube.';
   let build = false;
   button.addEventListener('click', async () => {
     const restoreFocus = document.activeElement === button;
@@ -51,6 +51,7 @@ async function setupPopup() {
   document.getElementById('overlay').hidden = false;
   const button = document.getElementById('overlay-toggle');
   const overlayStatus = document.getElementById('overlay-status');
+  const openYouTube = document.getElementById('open-youtube');
   let renderSurprise;
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -64,6 +65,7 @@ async function setupPopup() {
       button.dataset.visible = String(visible);
       overlayStatus.textContent = visible ? 'On in this tab.' : 'Off in this tab.';
       button.disabled = false;
+      openYouTube.hidden = true;
     }
     let visible;
     renderSurprise = setupSurprise(tab, toolbarVisible => {
@@ -79,13 +81,15 @@ async function setupPopup() {
         if (document.activeElement === document.body) button.focus();
       } catch {
         overlayStatus.textContent = 'Could not change the overlay. Refresh YouTube and reopen this popup.';
+        openYouTube.hidden = false;
       }
     });
     visible = await request();
     render(visible);
     renderSurprise(true);
   } catch {
-    overlayStatus.textContent = 'Open or refresh a YouTube tab to use the overlay.';
+    overlayStatus.textContent = 'Open YouTube to use the overlay. If you’re already there, refresh the tab.';
+    openYouTube.hidden = false;
     if (renderSurprise) renderSurprise(false);
     else document.getElementById('surprise-status').textContent = surpriseMessages.unsupported;
   }

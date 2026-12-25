@@ -6,87 +6,105 @@
   <title>Settings · The Long Cut</title>
   <link rel="stylesheet" href="options.css">
   <script type="module" src="watch-length.js"></script>
+  <script type="module" src="recent-shuffle-options.js"></script>
+  <script type="module" src="saved-videos-options.js"></script>
   <script type="module" src="options.js"></script>
 </head>
 <body>
   <main>
-    <header>
-      <p class="brand">The Long <span>Cut</span></p>
-      <h1>Settings</h1>
+    <header class="masthead">
+      <img src="../icons/icon-48.png" alt="" width="40" height="40">
+      <div>
+        <h1>The Long <span>Cut</span></h1>
+        <p>Settings</p>
+      </div>
     </header>
-    <section id="recent-shuffle" aria-labelledby="recent-shuffle-heading">
-      <h2 id="recent-shuffle-heading">Shuffle history</h2>
-      <label class="preference" for="skip-recent-shuffle">
-        <span>
-          <strong id="skip-recent-label">Skip recent videos</strong>
-          <span id="skip-recent-description">New shuffles skip videos you opened with the shuffle controls in the past 30 days, even if you moved on without watching. History stays in this Chrome profile.</span>
-        </span>
-        <input type="checkbox" id="skip-recent-shuffle" aria-labelledby="skip-recent-label" aria-describedby="skip-recent-description" disabled>
-      </label>
-      <button type="button" id="clear-recent-shuffle">Clear shuffle history</button>
-      <p id="recent-shuffle-status" role="status"></p>
-    </section>
-    <script type="module" src="recent-shuffle-options.js"></script>
-    <section id="overlay" aria-labelledby="overlay-heading" hidden>
-      <div class="preference">
-        <div>
-          <h2 id="overlay-heading">Shuffle overlay</h2>
-          <p id="overlay-status" role="status">Checking the current tab…</p>
+    <section class="category shuffle" aria-labelledby="shuffle-heading">
+      <h2 id="shuffle-heading">
+        <svg class="category-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3c4 0 7 10 11 10h4m-4-4 4 4-4 4M3 17h3c4 0 7-10 11-10h4m-4-4 4 4-4 4"/></svg>
+        Shuffle
+      </h2>
+      <div id="overlay" hidden>
+        <div class="preference action-row">
+          <div>
+            <h3 id="overlay-heading">Shuffle overlay</h3>
+            <p id="overlay-status" class="description" role="status">Checking the current tab…</p>
+          </div>
+          <div class="overlay-actions">
+            <button type="button" class="button primary" id="overlay-toggle" aria-describedby="overlay-heading" disabled>Enable</button>
+            <a class="button primary" id="open-youtube" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="Open YouTube home page in a new tab" hidden>Open YouTube</a>
+          </div>
         </div>
-        <button id="overlay-toggle" aria-describedby="overlay-heading" disabled>Enable</button>
-        <div class="surprise-row">
-          <p id="surprise-status" role="status">Checking the current tab…</p>
-          <button id="surprise-button" aria-describedby="surprise-status" disabled>Surprise Me</button>
+        <div class="preference action-row">
+          <p id="surprise-status" class="description" role="status">Checking the current tab…</p>
+          <button type="button" class="button" id="surprise-button" aria-describedby="surprise-status" disabled>Surprise Me</button>
+        </div>
+      </div>
+      <div id="watch-length">
+        <div class="preference action-row">
+          <div>
+            <label class="setting-title" for="duration-range">Watch length</label>
+            <p class="description" id="duration-description">Applies to your next feed.</p>
+          </div>
+          <select id="duration-range" aria-describedby="duration-description" disabled>
+            <option value="any">Any length</option>
+            <option value="15-30">15–30 min</option>
+            <option value="30-60">30–60 min</option>
+            <option value="60+">60+ min</option>
+          </select>
+        </div>
+        <p id="duration-status" class="status" role="status">Loading watch length…</p>
+      </div>
+      <div id="recent-shuffle">
+        <label class="preference" for="skip-recent-shuffle">
+          <span>
+            <strong id="skip-recent-label">Skip recent videos</strong>
+            <span class="description" id="skip-recent-description">Leave out videos opened with shuffle controls in the past 30 days.</span>
+          </span>
+          <input type="checkbox" id="skip-recent-shuffle" aria-labelledby="skip-recent-label" aria-describedby="skip-recent-description" disabled>
+        </label>
+        <div class="category-footer">
+          <button type="button" class="button small" id="clear-recent-shuffle">Clear shuffle history</button>
+          <p id="recent-shuffle-status" class="status" role="status"></p>
         </div>
       </div>
     </section>
-    <section id="watch-length" aria-labelledby="watch-length-heading">
-      <h2 id="watch-length-heading">Watch length</h2>
-      <div class="preference">
-        <div>
-          <label for="duration-range">Video duration</label>
-          <p id="duration-description">Applies the next time you build a feed.</p>
-        </div>
-        <select id="duration-range" aria-describedby="duration-description" disabled>
-          <option value="any">Any length</option>
-          <option value="15-30">15–30 min</option>
-          <option value="30-60">30–60 min</option>
-          <option value="60+">60+ min</option>
-        </select>
-      </div>
-      <p id="duration-status" role="status">Loading watch length…</p>
-    </section>
-    <section aria-labelledby="youtube-heading">
-      <h2 id="youtube-heading">YouTube</h2>
+    <section class="category youtube" aria-labelledby="youtube-heading">
+      <h2 id="youtube-heading">
+        <svg class="category-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg>
+        YouTube view
+      </h2>
       <label class="preference" for="hide-shorts">
         <span>
           <strong id="shorts-label">Hide YouTube Shorts</strong>
-          <span class="preference-description" id="shorts-description">Hide Shorts shelves, video cards, and the Shorts shortcut. Direct links still open normally.</span>
+          <span class="description" id="shorts-description">Hide Shorts shelves, cards, and the shortcut. Direct links still work.</span>
         </span>
         <input type="checkbox" id="hide-shorts" aria-labelledby="shorts-label" aria-describedby="shorts-description" disabled>
       </label>
       <label class="preference" for="hide-home-feed">
         <span>
           <strong id="home-feed-label">Hide homepage feed</strong>
-          <span class="preference-description" id="home-feed-description">Hide recommendations on Home. Search and Subscriptions stay available.</span>
+          <span class="description" id="home-feed-description">Remove recommendations from YouTube Home.</span>
         </span>
         <input type="checkbox" id="hide-home-feed" aria-labelledby="home-feed-label" aria-describedby="home-feed-description" disabled>
       </label>
       <label class="preference" for="hide-watch-related">
         <span>
-          <strong id="watch-related-label">Hide related videos on watch pages</strong>
-          <span class="preference-description" id="watch-related-description">Hide the related videos list beside or below the player.</span>
+          <strong id="watch-related-label">Hide related videos</strong>
+          <span class="description" id="watch-related-description">Remove the recommendations beside or below the player.</span>
         </span>
         <input type="checkbox" id="hide-watch-related" aria-labelledby="watch-related-label" aria-describedby="watch-related-description" disabled>
       </label>
-      <p id="status" role="status">Loading settings…</p>
+      <p id="status" class="status" role="status">Loading settings…</p>
     </section>
-    <section id="saved-videos" aria-labelledby="saved-videos-heading">
-      <h2 id="saved-videos-heading" tabindex="-1">Saved for later</h2>
-      <p id="saved-videos-status" role="status">Loading saved videos…</p>
+    <section id="saved-videos" class="category library" aria-labelledby="saved-videos-heading">
+      <h2 id="saved-videos-heading" tabindex="-1">
+        <svg class="category-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4Z"/></svg>
+        Saved for later
+      </h2>
+      <p id="saved-videos-status" class="status" role="status">Loading saved videos…</p>
       <ol id="saved-videos-list" role="list" aria-label="Saved videos"></ol>
     </section>
-    <script type="module" src="saved-videos-options.js"></script>
   </main>
 </body>
 </html>
