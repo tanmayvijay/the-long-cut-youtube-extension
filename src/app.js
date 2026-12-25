@@ -58,7 +58,7 @@ function createSource(signal) {
         onPage(videos);
         if (videos.length >= limit) break;
         const token = extractContinuation(data);
-        if (!token || tokens.has(token)) break;
+        if (!token || tokens.has(token) || page === 149) break;
         tokens.add(token);
         await delay(700, signal);
         data = await bridge('browse', { token }, signal);

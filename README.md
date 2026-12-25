@@ -24,10 +24,11 @@ Click the Chrome toolbar icon and turn on **Hide YouTube Shorts** to hide Shorts
 
 - **▤ Subscriptions:** paginate your subscription feed, collect up to its latest 1,000 unique regular videos, then shuffle.
 - **✧ Subscription discovery:** get the latest 30 regular subscription videos as seeds. Collect up to **three recommendation batches per seed video** (the initial results plus two “load more” continuations), then expand breadth-first through those recommendations toward 1,000 unique videos. The seeds guide discovery; the result pool consists of recommendations, which can include seed videos if YouTube recommends them. Additional batches depend on YouTube returning continuation tokens; this does not guarantee three times as many unique results or a particular speedup.
+- **◷ Older uploads:** skip the first 100 unique regular videos in your subscription feed, then collect up to 1,000 more and shuffle. “Older” means deeper in the order YouTube returns, with no minimum age in days. If YouTube exposes no uploads beyond the skip, try Subscriptions.
 
-Both modes exclude recognized Shorts, current live streams, and upcoming streams/premieres. Completed live recordings may appear as regular videos. Results use the order YouTube returns rather than a separate publication-date sort.
+All modes exclude recognized Shorts, current live streams, and upcoming streams/premieres. Completed live recordings may appear as regular videos. Results use the order YouTube returns rather than a separate publication-date sort.
 
-Collection is serial and paced (700–900ms between requests, plus network time). Subscription collection stops after 150 pages; discovery after 100 recommendation requests total, including continuation batches. Progress updates in the toolbar after every batch. Repeated/missing continuation tokens stop pagination for that video. Source exhaustion, rate limits, and repeated request failures stop collection. Fewer than 1,000 videos is a valid result. **Pause** stops collection and keeps the videos already found; click **Play** to watch them.
+Collection is serial and paced (700–900ms between requests, plus network time). Subscriptions and Older uploads read at most 150 subscription pages each; discovery makes at most 100 recommendation requests, including continuation batches. Progress updates in the toolbar after every batch. Repeated/missing continuation tokens stop pagination for that video. Source exhaustion, rate limits, and repeated request failures stop collection. Fewer than 1,000 videos is a valid result. **Pause** stops collection and keeps the videos already found; click **Play** to watch them.
 
 ## Watching
 
@@ -42,9 +43,9 @@ Collection is serial and paced (700–900ms between requests, plus network time)
 
 ### Cached feeds
 
-Each feed contains unique YouTube video IDs: duplicates are removed during collection, before shuffling/caching, and when restoring cached feeds. The same video may independently appear in different modes if both sources return it.
+Each feed contains unique YouTube video IDs: duplicates are removed during collection, before shuffling/caching, and when restoring cached feeds. The same video may independently appear in different modes.
 
-Each mode has its own latest cached feed for each YouTube account/channel. **Subscriptions** and **Subscription discovery** do not overwrite each other. Completed collections and nonempty paused collections are shuffled and cached automatically. Empty results or failed collections preserve the previous cache; choosing to play a failed collection's partial result saves it as the new feed.
+Each mode has its own latest cached feed for each YouTube account/channel. Completed collections and nonempty paused collections are shuffled and cached automatically. Empty results or failed collections preserve the previous cache; choosing to play a failed collection's partial result saves it as the new feed.
 
 Select a mode and click **Play** to open the last video you watched in that mode's feed without recollecting or reshuffling. Each feed stores its own last-watched video ID, watched time, and queue position after navigation completes. Reload replaces only the selected mode's cache. Exploring related videos does not replace the feed's last-watched entry. The previous single saved queue is migrated when it matches the current account/channel.
 
@@ -114,4 +115,4 @@ npm run check
 
 Tests cover legacy/modern video extraction, Shorts/live filtering, safe inline JSON parsing, browse continuation, page bridge authentication/error handling, shuffle invariants, saved queues, discovery expansion, cancellation, and request caps. Manifest resource paths and JS syntax are checked separately.
 
-A headless Chrome smoke run with **synthetic YouTube responses and mocked extension storage** verified collection → shuffled playback navigation → next/back, native page visibility/layout, comments scrolling and typing, related-video navigation and return to the saved queue, scroll-setting persistence, narrow-screen control bounds, and exit. It does not validate real extension installation or signed-in YouTube playback. Those require loading the extension in your Chrome profile and exercising both modes.
+A headless Chrome smoke run with **synthetic YouTube responses and mocked extension storage** verified collection → shuffled playback navigation → next/back, native page visibility/layout, comments scrolling and typing, related-video navigation and return to the saved queue, scroll-setting persistence, narrow-screen control bounds, and exit. It does not validate real extension installation or signed-in YouTube playback. Those require loading the extension in your Chrome profile and exercising the modes.

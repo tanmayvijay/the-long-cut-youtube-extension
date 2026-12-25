@@ -1,5 +1,7 @@
 import { MAX_VIDEOS, uniqueVideos } from './core.js';
 
+const RECENT_UPLOADS_TO_SKIP = 100;
+
 /**
  * Mode contract: { id, icon, label, description, collect(context) -> Promise<Video[]> }.
  * Context: { source, signal, report({videos, message}), wait() }.
@@ -58,6 +60,28 @@ export const modes = [
         report({ videos: [...pool.values()], message: `Exploring recommendations · ${pool.size.toLocaleString()} videos · ${i + 1} pages` });
       }
       return [...pool.values()];
+    },
+  },
+  {
+    id: 'older-uploads',
+    icon: '◷',
+    label: 'Older uploads',
+    description: `Shuffle deeper in your subscription feed after skipping its first ${RECENT_UPLOADS_TO_SKIP} regular uploads.`,
+    async collect({ source, report }) {
+      const olderVideos = uploads => uploads.slice(RECENT_UPLOADS_TO_SKIP).filter(source.acceptsVideo || (() => true));
+      const uploads = await source.subscriptions(MAX_VIDEOS + RECENT_UPLOADS_TO_SKIP, uploads => {
+        const videos = olderVideos(uploads);
+        report({
+          videos,
+          message: uploads.length < RECENT_UPLOADS_TO_SKIP
+            ? `Skipping the start of your feed · ${uploads.length} of ${RECENT_UPLOADS_TO_SKIP}`
+            : `Collecting older uploads · ${videos.length.toLocaleString()} videos`,
+        });
+      }, { seedsOnly: true });
+      if (uploads.length > 0 && uploads.length <= RECENT_UPLOADS_TO_SKIP) {
+        throw new Error(`YouTube did not expose any subscription uploads beyond the first ${RECENT_UPLOADS_TO_SKIP} regular videos. Try Subscriptions instead.`);
+      }
+      return olderVideos(uploads);
     },
   },
 ];
