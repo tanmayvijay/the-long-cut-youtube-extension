@@ -2,6 +2,7 @@ import { extractInitialData, extractVideos, extractContinuation, collectRelatedV
 import { shuffle, uniqueVideos, restoreSession, feedCacheKey, restoreCachedFeed, delay, abortError } from './core.js';
 import { modes } from './modes.js';
 import { watchHideShorts } from './preferences.js';
+import { DURATION_RANGE, createDurationFilter, normalizeDurationRange } from './core.js';
 
 const ACTIVE_HASH = '#yt-shuffle';
 const STORAGE_KEY = 'shuffle-session';
@@ -44,17 +45,19 @@ function bridge(type, args, signal) {
   });
 }
 
-function createSource(signal) {
+function createSource(signal, durationRange) {
+  const acceptsVideo = createDurationFilter(durationRange);
   let relatedRequests = 0;
   return {
+    acceptsVideo,
     get remainingRelatedRequests() { return 100 - relatedRequests; },
-    async subscriptions(limit, onPage) {
+    async subscriptions(limit, onPage, { seedsOnly = false } = {}) {
       let data = await bridge('subscriptions', {}, signal);
       let videos = [];
       const tokens = new Set();
       for (let page = 0; page < 150; page++) {
         signal.throwIfAborted();
-        videos = uniqueVideos([...videos, ...extractVideos(data)], limit);
+        videos = uniqueVideos([...videos, ...extractVideos(data, seedsOnly ? undefined : acceptsVideo)], limit);
         onPage(videos);
         if (videos.length >= limit) break;
         const token = extractContinuation(data);
@@ -67,7 +70,7 @@ function createSource(signal) {
     },
     async related(videoId, onBatch, limit) {
       return collectRelatedVideos(videoId, {
-        signal, onBatch, limit,
+        signal, onBatch, limit, acceptsVideo,
         canRequest: () => relatedRequests < 100,
         wait: () => delay(700, signal),
         request: args => { relatedRequests++; return bridge('related', args, signal); },
@@ -284,6 +287,9 @@ async function mount() {
     let message;
     let persistent = false;
     try {
+      const saved = await chrome.storage.local.get(DURATION_RANGE);
+      const durationRange = normalizeDurationRange(saved[DURATION_RANGE]);
+      signal.throwIfAborted();
       ({ accountIndex, channelKey } = await bridge('account', {}, signal));
       signal.throwIfAborted();
       if (session && (session.accountIndex !== accountIndex || session.channelKey !== channelKey)) session = null;
@@ -292,7 +298,7 @@ async function mount() {
       try { sessionStorage.removeItem('yt-shuffle-active'); } catch {}
       progress.textContent = 'Reading your subscription feed…';
       collected = await mode.collect({
-        source: createSource(signal), signal,
+        source: createSource(signal, durationRange), signal,
         wait: () => delay(900, signal),
         report: ({ videos, message }) => {
           collected = uniqueVideos(videos);
@@ -300,7 +306,10 @@ async function mount() {
         },
       });
       cacheResult = true;
-      message = collected.length ? 'Feed ready.' : 'No regular videos found. Check your YouTube sign-in and subscriptions.';
+      const emptyMessage = durationRange === 'any'
+        ? 'No regular videos found. Check your YouTube sign-in and subscriptions.'
+        : 'No videos found for this watch length. Choose a different range in Settings and try again.';
+      message = collected.length ? 'Feed ready.' : emptyMessage;
     } catch (error) {
       cacheResult = error.name === 'AbortError';
       persistent = !cacheResult;

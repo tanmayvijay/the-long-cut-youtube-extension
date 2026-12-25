@@ -1,5 +1,30 @@
 export const VIDEO_ID = /^[\w-]{11}$/;
 export const MAX_VIDEOS = 1000;
+export const DURATION_RANGE = 'durationRange';
+
+const DURATION_RANGES = {
+  '15-30': [15 * 60, 30 * 60],
+  '30-60': [30 * 60, 60 * 60],
+  '60+': [60 * 60, Infinity],
+};
+
+export function normalizeDurationRange(value) {
+  return typeof value === 'string' && Object.hasOwn(DURATION_RANGES, value) ? value : 'any';
+}
+
+export function createDurationFilter(range) {
+  if (normalizeDurationRange(range) === 'any') return () => true;
+  const [min, max] = DURATION_RANGES[range];
+  return ({ duration }) => {
+    if (typeof duration !== 'string') return false;
+    const timecode = /^(?:(\d+):)?(\d+):([0-5]\d)$/.exec(duration.trim());
+    if (!timecode) return false;
+    const [, hours, minutes, seconds] = timecode;
+    if (hours !== undefined && !/^[0-5]\d$/.test(minutes)) return false;
+    const total = Number(hours ?? 0) * 3600 + Number(minutes) * 60 + Number(seconds);
+    return Number.isSafeInteger(total) && total >= min && total < max;
+  };
+}
 
 export function uniqueVideos(videos, limit = MAX_VIDEOS) {
   const seen = new Set();

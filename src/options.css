@@ -34,3 +34,15 @@ input:focus-visible { outline: 2px solid #9bc2ff; outline-offset: 4px; }
 #overlay-toggle:enabled:hover { background: #b6d2ff; color: #122442; }
 #overlay-toggle:focus-visible { outline: 2px solid #9bc2ff; outline-offset: 4px; }
 #overlay-toggle:disabled { opacity: .5; cursor: default; }
+#watch-length { margin-bottom: 16px; }
+#watch-length .preference { align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+#watch-length .preference > div { flex: 1 1 132px; }
+#watch-length label { font-size: 15px; font-weight: 650; }
+#duration-description { max-width: 24ch; margin: 4px 0 0; color: #b5bdcb; }
+#duration-range { min-height: 40px; max-width: 100%; padding: 4px 8px; border: 1px solid #687589; border-radius: 8px; background: #111318; color: inherit; font: inherit; }
+#duration-range:enabled { cursor: pointer; }
+#duration-range:enabled:hover { border-color: #9bc2ff; }
+#duration-range:focus-visible { outline: 2px solid #9bc2ff; outline-offset: 4px; }
+#duration-range:disabled { opacity: .5; }
+#duration-status { margin: 8px 0 0; color: #b5bdcb; }
+#duration-status:empty { margin: 0; }

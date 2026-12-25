@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Settings · The Long Cut</title>
   <link rel="stylesheet" href="options.css">
+  <script type="module" src="watch-length.js"></script>
   <script type="module" src="options.js"></script>
 </head>
 <body>
@@ -21,6 +22,22 @@
         </div>
         <button id="overlay-toggle" aria-describedby="overlay-heading" disabled>Enable</button>
       </div>
+    </section>
+    <section id="watch-length" aria-labelledby="watch-length-heading">
+      <h2 id="watch-length-heading">Watch length</h2>
+      <div class="preference">
+        <div>
+          <label for="duration-range">Video duration</label>
+          <p id="duration-description">Applies the next time you build a feed.</p>
+        </div>
+        <select id="duration-range" aria-describedby="duration-description" disabled>
+          <option value="any">Any length</option>
+          <option value="15-30">15–30 min</option>
+          <option value="30-60">30–60 min</option>
+          <option value="60+">60+ min</option>
+        </select>
+      </div>
+      <p id="duration-status" role="status">Loading watch length…</p>
     </section>
     <section aria-labelledby="youtube-heading">
       <h2 id="youtube-heading">YouTube</h2>

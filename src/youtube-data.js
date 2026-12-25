@@ -103,7 +103,7 @@ function modernVideo(renderer) {
 }
 
 /** Return regular videos only, preserving feed order and the first occurrence. */
-export function extractVideos(data) {
+export function extractVideos(data, acceptsVideo = () => true) {
   const videos = [];
   const ids = new Set();
   walk(data, node => {
@@ -125,6 +125,7 @@ export function extractVideos(data) {
         };
       }
       if (!video || typeof video.id !== 'string' || !VIDEO_ID.test(video.id) || !video.title || ids.has(video.id)) continue;
+      if (!acceptsVideo(video)) continue;
       ids.add(video.id);
       videos.push(video);
     }
@@ -163,7 +164,7 @@ export function extractContinuation(data) {
 }
 
 /** Scope watch-next pagination to recommendations, never comments or playlists. */
-export function extractRecommendationPage(data) {
+export function extractRecommendationPage(data, acceptsVideo) {
   const watch = data?.contents?.twoColumnWatchNextResults || data?.contents?.singleColumnWatchNextResults;
   const roots = [];
   if (watch?.secondaryResults) roots.push(watch.secondaryResults);
@@ -181,18 +182,18 @@ export function extractRecommendationPage(data) {
     const candidate = endpoint?.continuationCommand?.token;
     if (!token && typeof candidate === 'string' && candidate) token = candidate;
   });
-  return { videos: extractVideos(roots), token, recognized: roots.length > 0 };
+  return { videos: extractVideos(roots, acceptsVideo), token, recognized: roots.length > 0 };
 }
 
 /** Up to three batches per video, publishing partial results after every request. */
-export async function collectRelatedVideos(videoId, { request, wait, signal, onBatch = () => {}, limit = 1000, canRequest = () => true }) {
+export async function collectRelatedVideos(videoId, { request, wait, signal, onBatch = () => {}, limit = 1000, canRequest = () => true, acceptsVideo }) {
   const videos = new Map();
   const tokens = new Set();
   let token;
   for (let batch = 0; batch < 3 && videos.size < limit && canRequest(); batch++) {
     signal.throwIfAborted();
     if (batch) await wait();
-    const page = extractRecommendationPage(await request(token ? { token } : { videoId }));
+    const page = extractRecommendationPage(await request(token ? { token } : { videoId }), acceptsVideo);
     if (!page.recognized) throw new Error('YouTube recommendations could not be found on this video.');
     for (const video of page.videos) {
       if (video.id !== videoId && videos.size < limit) videos.set(video.id, video);

@@ -3,7 +3,7 @@ import { MAX_VIDEOS, uniqueVideos } from './core.js';
 /**
  * Mode contract: { id, icon, label, description, collect(context) -> Promise<Video[]> }.
  * Context: { source, signal, report({videos, message}), wait() }.
- * source.subscriptions(limit, onPage) paginates the subscription feed.
+ * source.subscriptions(limit, onPage, options?) paginates the subscription feed.
  * source.related(videoId, onBatch?, limit?) fetches up to three recommendation batches.
  * Add another object here to expose a mode in the viewer automatically.
  */
@@ -25,7 +25,9 @@ export const modes = [
     label: 'Subscription discovery',
     description: 'Start with 30 recent subscription videos, then explore their recommendations toward 1,000 videos.',
     async collect({ source, signal, report, wait }) {
-      const seeds = await source.subscriptions(30, videos => report({ videos: [], message: `Finding seed videos · ${videos.length} of 30` }));
+      const seeds = await source.subscriptions(30, videos => report({
+        videos: [], message: `Finding seed videos · ${videos.length} of 30`,
+      }), { seedsOnly: true });
       if (!seeds.length) throw new Error('No regular subscription videos found. Check that you are signed in to YouTube and have subscriptions.');
       // Seeds guide discovery; the result pool consists of their recommendations.
       const pool = new Map();
