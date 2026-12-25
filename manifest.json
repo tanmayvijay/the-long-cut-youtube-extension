@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "The Long Cut",
+  "version": "0.1.0",
+  "description": "A shuffled, one-video-at-a-time viewer for your subscriptions and related videos.",
+  "permissions": ["storage"],
+  "background": { "service_worker": "src/background.js" },
+  "action": { "default_title": "Toggle The Long Cut" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["src/page-bridge.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["src/bootstrap.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["src/app.js", "src/core.js", "src/modes.js", "src/youtube-data.js", "src/viewer.css"],
+      "matches": ["https://www.youtube.com/*"]
+    }
+  ]
+}

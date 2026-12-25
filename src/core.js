@@ -1,0 +1,69 @@
+export const VIDEO_ID = /^[\w-]{11}$/;
+export const MAX_VIDEOS = 1000;
+
+export function uniqueVideos(videos, limit = MAX_VIDEOS) {
+  const seen = new Set();
+  return videos.filter(video => {
+    if (!video || !VIDEO_ID.test(video.id || '') || typeof video.title !== 'string' || seen.has(video.id)) return false;
+    seen.add(video.id);
+    return seen.size <= limit;
+  }).map(({ id, title, channel, duration }) => ({
+    id, title: title.slice(0, 1000),
+    channel: typeof channel === 'string' ? channel.slice(0, 500) : '',
+    duration: typeof duration === 'string' ? duration.slice(0, 30) : '',
+  }));
+}
+
+/** Fisher–Yates: one fixed random permutation, with no repeats on next/back. */
+export function shuffle(videos, random = Math.random) {
+  const result = [...videos];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+export function restoreSession(value) {
+  if (!value || value.version !== 1 || !Array.isArray(value.videos)) return null;
+  const videos = uniqueVideos(value.videos);
+  if (!videos.length) return null;
+  // Preserve the intended video even when cleaning duplicates from an older cache.
+  const watchedId = value.lastWatchedVideoId || (Number.isInteger(value.index) ? value.videos[value.index]?.id : null);
+  const watchedIndex = videos.findIndex(video => video.id === watchedId);
+  const index = watchedIndex >= 0 ? watchedIndex : Number.isInteger(value.index) ? Math.min(Math.max(value.index, 0), videos.length - 1) : 0;
+  return {
+    version: 1, videos,
+    index,
+    lastWatchedVideoId: watchedIndex >= 0 ? watchedId : null,
+    lastWatchedAt: Number.isFinite(value.lastWatchedAt) ? value.lastWatchedAt : null,
+    modeId: typeof value.modeId === 'string' ? value.modeId : 'subscriptions',
+    accountIndex: /^\d+$/.test(String(value.accountIndex)) ? String(value.accountIndex) : null,
+    channelKey: typeof value.channelKey === 'string' ? value.channelKey : null,
+    createdAt: typeof value.createdAt === 'number' ? value.createdAt : Date.now(),
+  };
+}
+
+/** Each mode/identity gets an independent storage entry, avoiding cross-mode overwrites. */
+export function feedCacheKey({ accountIndex, channelKey }, modeId) {
+  return `shuffle-feed:${JSON.stringify([accountIndex, channelKey, modeId])}`;
+}
+
+export function restoreCachedFeed(value, identity, modeId) {
+  const session = restoreSession(value);
+  return session && session.accountIndex === identity.accountIndex &&
+    session.channelKey === identity.channelKey && session.modeId === modeId ? session : null;
+}
+
+export function abortError() {
+  return new DOMException('Collection stopped', 'AbortError');
+}
+
+export function delay(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(abortError());
+    const abort = () => { clearTimeout(timer); reject(abortError()); };
+    const timer = setTimeout(() => { signal?.removeEventListener('abort', abort); resolve(); }, ms);
+    signal?.addEventListener('abort', abort, { once: true });
+  });
+}
