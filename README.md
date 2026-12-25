@@ -8,48 +8,51 @@ A local Manifest V3 Chrome extension that opens full native YouTube watch pages 
 2. Enable **Developer mode**.
 3. Click **Load unpacked** and select the project folder containing `manifest.json`.
 4. Sign in to your account at `https://www.youtube.com`.
-5. Open or refresh YouTube normally. **The Long Cut** appears as a floating toolbar at the bottom of that tab.
-6. Choose a mode and use **Build new feed** to open its small panel, then click **Build shuffled feed**. You can keep using YouTube while collection runs.
-7. When ready, click **Watch … shuffled videos** to start in the same tab. Collection never navigates away automatically.
+5. Open or refresh YouTube. Click **The Long Cut** in Chrome’s toolbar, then click **Enable** to show the floating toolbar in that tab.
+6. Choose a mode and click **Reload** to build a feed. You can keep using YouTube while collection runs.
+7. Click **Play** between the arrows to start the new feed or resume a saved one. Collection never navigates away automatically.
 
 No build, API key, npm install, or OAuth setup is required. After editing extension code, reload it on `chrome://extensions` and reload its YouTube tab.
 
-The extension icon toggles the toolbar on the current YouTube tab; it never creates a new tab. On other websites it does nothing. **Exit** hides the toolbar for that tab until you toggle it back on with the extension icon.
+The extension icon opens a Chrome popup with settings. **Enable** or **Disable** shows or hides the floating shuffle toolbar in the current YouTube tab. The toolbar starts hidden in new tabs.
+
+## Hide YouTube Shorts
+
+Click the Chrome toolbar icon and turn on **Hide YouTube Shorts** to hide Shorts shelves, cards, and the Shorts shortcut. Settings are also accessible by right-clicking the extension icon and choosing **Options**. The setting is off by default and applies to open YouTube tabs without a refresh, even if the shuffle toolbar is hidden. Direct Shorts links still open normally.
 
 ## Modes
 
-- **Subscriptions:** paginate your subscription feed, collect up to its latest 1,000 unique regular videos, then shuffle.
-- **Subscription discovery:** get the latest 30 regular subscription videos as seeds. Collect up to **three recommendation batches per seed video** (the initial results plus two “load more” continuations), then expand breadth-first through those recommendations toward 1,000 unique videos. The seeds guide discovery; the result pool consists of recommendations, which can include seed videos if YouTube recommends them. Additional batches depend on YouTube returning continuation tokens; this does not guarantee three times as many unique results or a particular speedup.
+- **▤ Subscriptions:** paginate your subscription feed, collect up to its latest 1,000 unique regular videos, then shuffle.
+- **✧ Subscription discovery:** get the latest 30 regular subscription videos as seeds. Collect up to **three recommendation batches per seed video** (the initial results plus two “load more” continuations), then expand breadth-first through those recommendations toward 1,000 unique videos. The seeds guide discovery; the result pool consists of recommendations, which can include seed videos if YouTube recommends them. Additional batches depend on YouTube returning continuation tokens; this does not guarantee three times as many unique results or a particular speedup.
 
 Both modes exclude recognized Shorts, current live streams, and upcoming streams/premieres. Completed live recordings may appear as regular videos. Results use the order YouTube returns rather than a separate publication-date sort.
 
-Collection is serial and paced (700–900ms between requests, plus network time). Subscription collection stops after 150 pages; discovery after 100 recommendation requests total, including continuation batches. Progress updates after every batch; if a later batch fails or you stop, earlier collected results remain available. Repeated/missing continuation tokens stop pagination for that video. Source exhaustion, rate limits, and repeated request failures stop collection. Fewer than 1,000 videos is a valid result. **Stop collecting** keeps usable partial results; choose **Watch collected videos** to shuffle and play them.
+Collection is serial and paced (700–900ms between requests, plus network time). Subscription collection stops after 150 pages; discovery after 100 recommendation requests total, including continuation batches. Progress updates in the toolbar after every batch. Repeated/missing continuation tokens stop pagination for that video. Source exhaustion, rate limits, and repeated request failures stop collection. Fewer than 1,000 videos is a valid result. **Pause** stops collection and keeps the videos already found; click **Play** to watch them.
 
 ## Watching
 
 - **Floating toolbar buttons:** next / previous video. The toolbar sits at the bottom and wraps on narrow screens. **↓ / ↑** also work when extension controls have focus (except form fields).
 - **Scroll the YouTube page normally** to read comments and the description. Comment entry, likes, and native related videos remain available.
-- Scroll with your mouse wheel/trackpad **over the shuffle navigation controls** to move to the next or previous video. This is always enabled. Scrolling elsewhere retains normal YouTube behavior.
-- Click a related video to explore its normal page with the toolbar still available. **Return to feed** restores the saved shuffled video; Next/Previous continue from the unchanged queue position.
+- Scroll with your mouse wheel/trackpad anywhere over **Previous, Play, or Next**, including the gaps, to move through a playing feed. Scrolling elsewhere retains normal YouTube behavior.
+- Click a related video to explore its normal page with the toolbar still available. **Play** returns to the saved shuffled video; Next/Previous continue from the unchanged queue position.
 - Related watch links open as individual videos; playlist/mix parameters are removed to preserve manual advance.
 - Native YouTube play/pause, seeking, captions, speed, volume, and fullscreen controls remain available. Keyboard interactions on the native page retain their normal behavior.
-- Videos **do not advance when they end**. The extension disables YouTube autoplay during the session and restores its original setting when you click **Exit** in the viewer. Closing the tab without exiting can leave YouTube autoplay disabled.
-- **Exit:** return to the ordinary YouTube page. Esc also exits when extension controls have focus. On the native page it retains YouTube's normal dialog/fullscreen behavior.
-- **Build new feed:** open or close a compact panel above the toolbar. Collection leaves the page interactive and keeps current playback running. When collection finishes, explicitly choose **Watch … shuffled videos** to start. If collection fails or is stopped, the previous saved feed remains resumable. Closing the panel keeps collection running; Exit stops it.
+- Videos **do not advance when they end**. The extension disables YouTube autoplay during the session and restores it when you hide the overlay. Use **Disable** in the Chrome popup or press Esc with a toolbar button focused. Closing the tab first can leave YouTube autoplay disabled.
+- **Reload** starts a fresh collection while the current video and page remain usable. It becomes **Pause** while building. **Play** only opens a feed after you click it.
 
 ### Cached feeds
 
 Each feed contains unique YouTube video IDs: duplicates are removed during collection, before shuffling/caching, and when restoring cached feeds. The same video may independently appear in different modes if both sources return it.
 
-Each mode has its own latest cached feed for each YouTube account/channel. **Subscriptions** and **Subscription discovery** do not overwrite each other. Completed collections are shuffled and cached automatically, even before you choose Watch. Stopping collection explicitly also caches its nonempty partial result. Empty results or failed collections preserve the previous cache; choosing to watch a failed collection's partial result saves it as the new feed.
+Each mode has its own latest cached feed for each YouTube account/channel. **Subscriptions** and **Subscription discovery** do not overwrite each other. Completed collections and nonempty paused collections are shuffled and cached automatically. Empty results or failed collections preserve the previous cache; choosing to play a failed collection's partial result saves it as the new feed.
 
-Switch modes to see its cached video count and creation time, then click **Resume cached feed**. This opens the last video you watched in that feed without recollecting or reshuffling. Each feed stores its own last-watched video ID, watched time, and queue position after navigation completes. Build a new feed to replace only that mode's cache. Exploring related videos does not replace the feed's last-watched entry. The previous single saved queue is migrated when it matches the current account/channel.
+Select a mode and click **Play** to open the last video you watched in that mode's feed without recollecting or reshuffling. Each feed stores its own last-watched video ID, watched time, and queue position after navigation completes. Reload replaces only the selected mode's cache. Exploring related videos does not replace the feed's last-watched entry. The previous single saved queue is migrated when it matches the current account/channel.
 
-Caches persist in `chrome.storage.local` across reloads and Chrome restarts, until replaced or extension data is cleared. Switching modes does not navigate away or interrupt your current video; choose Resume or Watch to start the selected queue.
+Caches persist in `chrome.storage.local` across reloads and Chrome restarts, until replaced or extension data is cleared. Switching modes does not navigate away or interrupt your current video; click Play to start the selected queue.
 
-Next/Previous and Resume use YouTube's native in-page navigation rather than reloading the document. The toolbar stays mounted, and the view scrolls smoothly to the top of the video (instant scrolling with reduced-motion enabled). The address bar still updates to the current video's URL, as it does when following normal YouTube links. There can still be a video-loading delay. If YouTube does not complete navigation, the extension reports an error instead of forcing a full reload. Revisiting a video uses YouTube's normal playback-resume behavior; the extension remembers the last video, not its playback timestamp. Browser autoplay rules can require pressing Play for the first video.
+Next/Previous and Play use YouTube's native in-page navigation rather than reloading the document. The toolbar stays mounted, and the view scrolls smoothly to the top of the video (instant scrolling with reduced-motion enabled). The address bar still updates to the current video's URL, as it does when following normal YouTube links. There can still be a video-loading delay. If YouTube does not complete navigation, the extension reports an error instead of forcing a full reload. Revisiting a video uses YouTube's normal playback-resume behavior; the extension remembers the last video, not its playback timestamp. Browser autoplay rules can require pressing Play in YouTube's player.
 
-The toolbar appears on ordinary YouTube pages without a special URL. Shuffle playback activation and toolbar visibility are remembered in tab-local session storage. Merely showing the toolbar does not start a saved queue or take control of current playback.
+The toolbar can be enabled on ordinary YouTube pages without a special URL. Shuffle playback activation and toolbar visibility are remembered in tab-local session storage. Merely showing the toolbar does not start a saved queue or take control of current playback.
 
 ## Add a mode
 
@@ -58,6 +61,7 @@ Add an entry to `modes` in `src/modes.js`. It appears in the selector automatica
 ```js
 {
   id: 'my-mode',
+  icon: '◇',
   label: 'My mode',
   description: 'What this source collects.',
   async collect({ source, signal, report, wait }) {
@@ -81,7 +85,7 @@ Return objects shaped `{ id, title, channel, duration }`. The shared viewer vali
 | File | Responsibility |
 | --- | --- |
 | `manifest.json` | MV3 registration and YouTube-only content-script scope |
-| `src/background.js` | Extension icon toggles the toolbar in the current YouTube tab |
+| `src/options.html`, `src/options.js` | Chrome toolbar popup and extension options |
 | `src/page-bridge.js` | YouTube page-context fetches and signed-in browse requests |
 | `src/youtube-data.js` | Parse inline JSON, video renderers, pagination; no eval |
 | `src/modes.js` | Pluggable collection strategies |

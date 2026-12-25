@@ -1,0 +1,36 @@
+/* THESIS: Put the current tab’s overlay and YouTube preferences in the Chrome popup.
+   OWN-WORLD: The toolbar’s charcoal surfaces, system type, and pale blue accent.
+   STORY: Enable or disable the overlay; change Shorts visibility separately.
+   FIRST VIEWPORT: Brand and Settings above the overlay control and YouTube section.
+   FORM: A compact, scrollable popup with the same preference controls in Options. */
+:root { color-scheme: dark; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #f3f5f7; background: #111318; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 560px; margin-inline: auto; padding: clamp(24px, 8vw, 72px) 20px; }
+header { margin-bottom: 32px; }
+.brand { margin: 0 0 4px; font-weight: 650; }
+.brand span { color: #9bc2ff; }
+h1 { margin: 0; font-size: 32px; font-weight: 650; line-height: 1.15; }
+h2 { margin: 0 0 8px; font-size: 16px; }
+.preference { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid #363d49; border-radius: 8px; background: #1c2028; }
+.preference:has(input:enabled) { cursor: pointer; }
+.preference:has(input:enabled):hover { border-color: #687589; }
+.preference strong { display: block; font-size: 15px; }
+#shorts-description { display: block; margin-top: 4px; color: #b5bdcb; }
+input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: #9bc2ff; }
+input:enabled { cursor: pointer; }
+input:focus-visible { outline: 2px solid #9bc2ff; outline-offset: 4px; }
+#status { min-height: 1.5em; margin: 8px 0 0; color: #b5bdcb; }
+.popup { width: 360px; max-width: 100%; }
+.popup main { max-height: 480px; overflow-y: auto; padding: 16px; }
+.popup header { margin-bottom: 16px; }
+.popup h1 { font-size: 24px; }
+#overlay { margin-bottom: 16px; }
+#overlay .preference { align-items: center; }
+#overlay h2 { margin: 0; }
+#overlay-status { margin: 4px 0 0; color: #b5bdcb; }
+#overlay-toggle { font: inherit; font-weight: 650; color: #122442; background: #9bc2ff; border: 1px solid #9bc2ff; border-radius: 8px; min-height: 40px; min-width: 76px; padding: 8px 12px; cursor: pointer; }
+#overlay-toggle[data-visible="true"] { color: #f3f5f7; background: transparent; border-color: #687589; }
+#overlay-toggle:enabled:hover { background: #b6d2ff; color: #122442; }
+#overlay-toggle:focus-visible { outline: 2px solid #9bc2ff; outline-offset: 4px; }
+#overlay-toggle:disabled { opacity: .5; cursor: default; }

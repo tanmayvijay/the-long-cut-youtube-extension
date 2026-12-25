@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings · The Long Cut</title>
+  <link rel="stylesheet" href="options.css">
+  <script type="module" src="options.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand">The Long <span>Cut</span></p>
+      <h1>Settings</h1>
+    </header>
+    <section id="overlay" aria-labelledby="overlay-heading" hidden>
+      <div class="preference">
+        <div>
+          <h2 id="overlay-heading">Shuffle overlay</h2>
+          <p id="overlay-status" role="status">Checking the current tab…</p>
+        </div>
+        <button id="overlay-toggle" aria-describedby="overlay-heading" disabled>Enable</button>
+      </div>
+    </section>
+    <section aria-labelledby="youtube-heading">
+      <h2 id="youtube-heading">YouTube</h2>
+      <label class="preference" for="hide-shorts">
+        <span>
+          <strong id="shorts-label">Hide YouTube Shorts</strong>
+          <span id="shorts-description">Hide Shorts shelves, video cards, and the Shorts shortcut. Direct links still open normally.</span>
+        </span>
+        <input type="checkbox" id="hide-shorts" aria-labelledby="shorts-label" aria-describedby="shorts-description" disabled>
+      </label>
+      <p id="status" role="status">Loading settings…</p>
+    </section>
+  </main>
+</body>
+</html>

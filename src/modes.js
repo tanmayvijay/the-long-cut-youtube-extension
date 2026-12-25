@@ -1,7 +1,7 @@
 import { MAX_VIDEOS, uniqueVideos } from './core.js';
 
 /**
- * Mode contract: { id, label, description, collect(context) -> Promise<Video[]> }.
+ * Mode contract: { id, icon, label, description, collect(context) -> Promise<Video[]> }.
  * Context: { source, signal, report({videos, message}), wait() }.
  * source.subscriptions(limit, onPage) paginates the subscription feed.
  * source.related(videoId, onBatch?, limit?) fetches up to three recommendation batches.
@@ -10,6 +10,7 @@ import { MAX_VIDEOS, uniqueVideos } from './core.js';
 export const modes = [
   {
     id: 'subscriptions',
+    icon: '▤',
     label: 'Subscriptions',
     description: 'Shuffle up to 1,000 of your latest subscription videos.',
     async collect({ source, report }) {
@@ -20,6 +21,7 @@ export const modes = [
   },
   {
     id: 'discovery',
+    icon: '✧',
     label: 'Subscription discovery',
     description: 'Start with 30 recent subscription videos, then explore their recommendations toward 1,000 videos.',
     async collect({ source, signal, report, wait }) {

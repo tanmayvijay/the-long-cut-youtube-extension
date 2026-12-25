@@ -19,7 +19,7 @@ A Chrome extension that turns full-length YouTube videos into a shuffled, one-at
 - Automatically cache the latest created feed independently per mode and account/channel, preserving its shuffled order and current position. Switching modes can resume that mode's saved feed.
 - Resume opens the last watched video recorded for that feed. Next/Previous should use native in-page YouTube navigation without full document reloads.
 - Reuse the already-open Chrome profile's exact YouTube account/channel on the normal YouTube tab; no separate sign-in or user-provided API keys.
-- Show a hovering toolbar automatically on YouTube. The extension icon toggles it in the current tab rather than opening a new tab. Collection must not take over the page or navigate until the user chooses to watch.
+- The extension icon opens a Chrome popup with preferences and a button to show or hide the floating shuffle toolbar in the current YouTube tab. Collection must not take over the page or navigate until the user chooses to watch.
 - Native watch-page scrolling, comment reading/writing, and related-video exploration must remain available alongside shuffle navigation.
 - Manual advance at video end, confirmed by the user.
 - Regular videos only; exclude Shorts and live streams, confirmed by the user.

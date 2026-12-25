@@ -1,0 +1,26 @@
+:root[data-tlc-hide-shorts] :is(
+  ytd-reel-shelf-renderer,
+  ytd-rich-shelf-renderer[is-shorts],
+  ytd-reel-item-renderer,
+  ytm-shorts-lockup-view-model,
+  ytm-shorts-lockup-view-model-v2
+) { display: none !important; }
+
+/* Limit generic shelves to Shorts previews without regular video renderers. */
+:root[data-tlc-hide-shorts] :is(grid-shelf-view-model, ytd-rich-section-renderer):has(
+  :is(ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2)
+):not(:has(:is(yt-lockup-view-model, ytd-video-renderer, ytd-rich-grid-media))) {
+  display: none !important;
+}
+
+/* Match links only inside video cards and the guide; leave direct links usable. */
+:root[data-tlc-hide-shorts] :is(
+  ytd-rich-item-renderer,
+  ytd-grid-video-renderer,
+  ytd-video-renderer,
+  ytd-compact-video-renderer,
+  yt-lockup-view-model
+):has(a:is([href^="/shorts/"], [href^="https://www.youtube.com/shorts/"])),
+:root[data-tlc-hide-shorts] :is(ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer):has(
+  a:is([href="/shorts"], [href^="/shorts/"], [href^="/shorts?"], [href="https://www.youtube.com/shorts"], [href^="https://www.youtube.com/shorts/"], [title="Shorts"])
+) { display: none !important; }

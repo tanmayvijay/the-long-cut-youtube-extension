@@ -1,11 +1,18 @@
 import { extractInitialData, extractVideos, extractContinuation, collectRelatedVideos } from './youtube-data.js';
 import { shuffle, uniqueVideos, restoreSession, feedCacheKey, restoreCachedFeed, delay, abortError } from './core.js';
 import { modes } from './modes.js';
+import { watchHideShorts } from './preferences.js';
 
 const ACTIVE_HASH = '#yt-shuffle';
 const STORAGE_KEY = 'shuffle-session';
+const TOOLBAR_HIDDEN_KEY = 'yt-shuffle-hidden';
 let mounted = false;
 let closeToolbar = null;
+
+// The page preference remains active when the shuffle toolbar is hidden.
+void watchHideShorts(enabled => {
+  document.documentElement.toggleAttribute('data-tlc-hide-shorts', enabled);
+}).catch(error => console.error('The Long Cut could not load its settings.', error));
 
 function bridge(type, args, signal) {
   return new Promise((resolve, reject) => {
@@ -70,9 +77,7 @@ function createSource(signal) {
 }
 
 async function mount() {
-  let hidden = false;
-  try { hidden = sessionStorage.getItem('yt-shuffle-hidden') === 'true'; } catch {}
-  if (mounted || hidden) return;
+  if (mounted) return;
   mounted = true;
   const host = document.createElement('div');
   host.id = 'yt-shuffle-host';
@@ -86,43 +91,48 @@ async function mount() {
   // Only static extension-owned markup; all YouTube text uses textContent below.
   shell.innerHTML = `
     <div class="toolbar" role="region" aria-label="The Long Cut controls">
-    <header class="top">
-      <div class="brand">The Long <span>Cut</span></div>
-      <select aria-label="Video source mode" id="mode"></select>
-      <button id="build">Build new feed</button>
-      <button id="return" hidden>Return to feed</button>
-      <button class="quiet" id="exit">Exit</button>
-    </header>
-    <nav class="rail" aria-label="Video navigation">
-      <button id="previous" aria-label="Previous video (Arrow Up)" title="Previous video · ↑">↑</button>
-      <span class="position" id="position">No feed yet</span>
-      <button id="next" aria-label="Next video (Arrow Down)" title="Next video · ↓">↓</button>
-    </nav>
-    <section class="stage" aria-labelledby="heading" hidden><div class="stage-content">
-      <button class="quiet panel-close" id="close-panel" aria-label="Close feed panel">×</button>
-      <h1 id="heading">Build a shuffled feed</h1>
-      <p class="description" id="description"></p>
-      <progress id="progress" max="1000" value="0" hidden aria-label="Videos collected"></progress>
-      <p class="progress" id="status" role="status" aria-live="polite"></p>
-      <div class="actions">
-        <button class="primary" id="start">Build shuffled feed</button>
-        <button id="resume" hidden>Resume saved feed</button>
-        <button id="stop" hidden>Stop collecting</button>
-        <button class="primary" id="partial" hidden>Watch collected videos</button>
-      </div>
-    </div></section>
+      <img class="brand" src="${chrome.runtime.getURL('icons/icon-32.png')}" alt="" title="The Long Cut" width="28" height="28">
+      <select aria-label="Video source mode" id="mode" disabled>
+        <button type="button"><selectedcontent></selectedcontent></button>
+      </select>
+      <button id="reload" aria-label="Reload feed" title="Reload feed" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v5h-5M20 10a8 8 0 1 0 .1 4"/></svg>
+      </button>
+      <button id="pause" aria-label="Pause collection and keep collected videos" title="Pause collection and keep collected videos" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14m6-14v14"/></svg>
+      </button>
+      <nav class="rail" aria-label="Video navigation">
+        <button id="previous" aria-label="Previous video (Arrow Up)" title="Previous video · ↑" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
+        </button>
+        <button class="primary" id="play" aria-label="Play feed" title="Play feed" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="play-icon" d="m8 5 11 7-11 7Z"/></svg>
+        </button>
+        <button id="next" aria-label="Next video (Arrow Down)" title="Next video · ↓" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>
+        </button>
+      </nav>
+      <p id="collection-status" role="status" hidden></p>
     </div>
     <div class="notice" role="status" aria-live="polite"></div>
     `;
   root.append(shell);
   document.documentElement.append(host);
   const $ = id => root.getElementById(id);
-  const stage = root.querySelector('.stage');
+  const rail = root.querySelector('.rail');
   const notice = root.querySelector('.notice');
   for (const mode of modes) {
     const option = document.createElement('option');
     option.value = mode.id;
-    option.textContent = mode.label;
+    option.setAttribute('aria-label', mode.label);
+    const icon = document.createElement('span');
+    icon.className = 'mode-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = mode.icon;
+    const label = document.createElement('span');
+    label.className = 'mode-label';
+    label.textContent = mode.label;
+    option.append(icon, ' ', label);
     $('mode').append(option);
   }
 
@@ -131,8 +141,8 @@ async function mount() {
   let channelKey = null;
   let closed = false;
   let controller = null;
-  let collected = [];
-  let collectedSession = null;
+  let pendingFeed = null;
+  let initializing = true;
   let cacheLoading = false;
   let cacheRead = 0;
   let playing = false;
@@ -144,72 +154,71 @@ async function mount() {
   let noticeTimer;
   let attemptedVideo = null;
   let originalAutoplay = null;
+  try {
+    const autoplay = sessionStorage.getItem('yt-shuffle-original-autoplay');
+    if (autoplay !== null) originalAutoplay = autoplay === 'true';
+  } catch {}
 
   function say(message, persistent = false) {
     clearTimeout(noticeTimer);
     notice.textContent = message;
     if (!persistent) noticeTimer = setTimeout(() => { notice.textContent = ''; }, 6500);
   }
-  function description() { $('description').textContent = modes.find(mode => mode.id === $('mode').value).description; }
+  function selectedMode() { return modes.find(mode => mode.id === $('mode').value); }
+
   async function loadModeCache() {
     const read = ++cacheRead;
-    const modeId = $('mode').value;
+    const mode = selectedMode();
+    $('mode').title = `${mode.label} — ${mode.description}`;
     cacheLoading = true;
-    $('start').disabled = true;
-    setPlaying(false);
+    playing = false;
     session = null;
-    collected = [];
-    collectedSession = null;
-    $('partial').hidden = true;
-    $('resume').hidden = true;
-    $('return').hidden = true;
-    $('heading').textContent = 'Build a shuffled feed';
-    $('start').textContent = 'Build shuffled feed';
-    $('status').textContent = 'Checking cached feed…';
+    pendingFeed = null;
+    updateControls();
     try {
-      const key = feedCacheKey({ accountIndex, channelKey }, modeId);
+      const key = feedCacheKey({ accountIndex, channelKey }, mode.id);
       const saved = await chrome.storage.local.get(key);
       if (closed || read !== cacheRead) return;
-      session = restoreCachedFeed(saved[key], { accountIndex, channelKey }, modeId);
-      $('resume').hidden = !session;
-      $('resume').textContent = session ? `Resume cached feed · ${session.index + 1} / ${session.videos.length}` : 'Resume cached feed';
-      $('status').textContent = session
-        ? `${session.videos.length.toLocaleString()} videos cached · created ${new Date(session.createdAt).toLocaleString()}.`
-        : 'No cached feed for this mode and YouTube channel yet.';
-      try { sessionStorage.setItem('yt-shuffle-mode', modeId); } catch {}
-      updateNavigation();
+      session = restoreCachedFeed(saved[key], { accountIndex, channelKey }, mode.id);
+      try { sessionStorage.setItem('yt-shuffle-mode', mode.id); } catch {}
     } catch (error) { say(`Cached feed could not be read: ${error.message}`, true); }
     finally {
-      if (!closed && read === cacheRead) { cacheLoading = false; $('start').disabled = false; }
+      if (!closed && read === cacheRead) {
+        cacheLoading = false;
+        updateControls();
+      }
     }
   }
-  description();
-  function updateNavigation() {
-    $('previous').disabled = !playing || controller !== null || session.index <= 0 || navigating;
-    $('next').disabled = !playing || controller !== null || session.index >= session.videos.length - 1 || navigating;
-    $('position').textContent = session ? `${session.index + 1} / ${session.videos.length}` : 'No feed yet';
+
+  function updateControls() {
+    const collecting = controller !== null;
+    const busy = initializing || cacheLoading || collecting || navigating;
+    const feed = pendingFeed || session;
+    const canNavigate = playing && session && !busy;
+    $('mode').disabled = initializing || collecting || navigating;
+    $('reload').hidden = collecting;
+    $('reload').disabled = busy;
+    $('pause').hidden = !collecting;
+    $('pause').disabled = controller?.signal.aborted === true;
+    $('play').disabled = busy || !feed;
+    $('play').title = feed ? `Play feed · ${feed.index + 1} of ${feed.videos.length}` : 'Use Reload to build a feed first';
+    $('previous').disabled = !canNavigate || session.index <= 0;
+    $('next').disabled = !canNavigate || session.index >= session.videos.length - 1;
   }
-  function setPlaying(value) {
-    playing = value;
-    if (value) stage.hidden = true;
-    updateNavigation();
-  }
-  function renderVideo() {
-    setPlaying(true);
-  }
-  async function saveAndOpen(index = session?.index) {
-    if (navigating || !session) return;
+
+  async function saveAndOpen(index, feed = session) {
+    if (navigating || controller || !feed) return;
+    const focusedButton = root.activeElement?.closest('.rail button');
     navigating = true;
-    updateNavigation();
+    updateControls();
     try {
       const currentIdentity = await bridge('account', {});
-      if (currentIdentity.accountIndex !== accountIndex || currentIdentity.channelKey !== channelKey) {
+      if (closed) return;
+      if (currentIdentity.accountIndex !== feed.accountIndex || currentIdentity.channelKey !== feed.channelKey) {
         throw new Error('YouTube account or channel changed. Reload and build a feed for the current channel.');
       }
-      const nextSession = { ...session, index };
+      const nextSession = { ...feed, index };
       const id = nextSession.videos[index].id;
-      $('mode').disabled = true;
-      $('start').disabled = true;
       if (location.pathname !== '/watch' || new URLSearchParams(location.search).get('v') !== id) {
         say('Opening next video…', true);
         await bridge('navigate', { videoId: id });
@@ -217,115 +226,117 @@ async function mount() {
       if (closed) return;
       nextSession.lastWatchedVideoId = id;
       nextSession.lastWatchedAt = Date.now();
-      await chrome.storage.local.set({ [feedCacheKey(nextSession, nextSession.modeId)]: nextSession });
-      try { sessionStorage.setItem('yt-shuffle-active', 'true'); sessionStorage.setItem('yt-shuffle-mode', nextSession.modeId); } catch {}
+      let cacheError = null;
+      try {
+        await chrome.storage.local.set({ [feedCacheKey(nextSession, nextSession.modeId)]: nextSession });
+      } catch (error) { cacheError = error; }
+      if (closed) return;
+      try {
+        if (cacheError) sessionStorage.removeItem('yt-shuffle-active');
+        else sessionStorage.setItem('yt-shuffle-active', 'true');
+        sessionStorage.setItem('yt-shuffle-mode', nextSession.modeId);
+      } catch {}
       session = nextSession;
+      pendingFeed = null;
       attemptedVideo = null;
-      navigating = false;
-      renderVideo();
-      $('resume').textContent = `Resume cached feed · ${session.index + 1} / ${session.videos.length}`;
+      playing = true;
       window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-      say('');
-      syncPlayer();
+      if (cacheError) say(`Playing in this tab, but your place could not be saved: ${cacheError.message}`, true);
+      else say('');
     } catch (error) {
-      navigating = false;
-      updateNavigation();
-      say(`Could not open your feed: ${error.message}`, true);
+      if (!closed) say(`Could not open your feed: ${error.message}`, true);
+      return;
     } finally {
       navigating = false;
-      if (!closed) { $('mode').disabled = false; $('start').disabled = false; updateNavigation(); }
+      if (!closed) {
+        updateControls();
+        if (focusedButton && !root.activeElement && document.activeElement === document.body) {
+          (focusedButton.disabled ? $('play') : focusedButton).focus();
+        }
+      }
     }
+    syncPlayer();
   }
   function move(delta) {
     if (!playing || !session || controller || navigating) return;
     const index = session.index + delta;
     if (index < 0 || index >= session.videos.length) {
-      say(index < 0 ? 'You are at the first video.' : 'You reached the end. Build a new feed to keep watching.');
+      say(index < 0 ? 'You are at the first video.' : 'You reached the end. Use Reload to build another feed.');
       return;
     }
     void saveAndOpen(index);
   }
-  async function useCollected() {
-    if (controller || !collected.length) return;
-    session = collectedSession || { version: 1, videos: shuffle(uniqueVideos(collected)), index: 0, modeId: $('mode').value, accountIndex, channelKey, createdAt: Date.now() };
-    await saveAndOpen();
-  }
+
   async function collect() {
-    if (controller || cacheLoading) return;
-    try {
-      ({ accountIndex, channelKey } = await bridge('account', {}));
-      if (session && (session.accountIndex !== accountIndex || session.channelKey !== channelKey)) session = null;
-    } catch (error) { say(error.message, true); return; }
-    if (closed) return;
-    setPlaying(false);
-    stage.hidden = false;
-    collected = [];
-    collectedSession = null;
+    if (initializing || controller || cacheLoading || navigating) return;
+    const mode = selectedMode();
     controller = new AbortController();
-    const signal = controller.signal;
-    $('heading').textContent = 'Building your next watch.';
-    $('status').textContent = 'Reading your subscription feed…';
-    $('progress').value = 0;
-    $('progress').hidden = false;
-    $('stop').hidden = false;
-    $('start').hidden = true;
-    $('resume').hidden = true;
-    $('partial').hidden = true;
-    $('build').disabled = true;
-    $('mode').disabled = true;
-    updateNavigation();
+    const { signal } = controller;
+    const progress = $('collection-status');
+    const restoreFocus = root.activeElement === $('reload');
+    progress.hidden = false;
+    progress.textContent = 'Checking your YouTube channel…';
+    say('');
+    updateControls();
+    if (restoreFocus) $('pause').focus();
+    let collected = [];
     let cacheResult = false;
+    let message;
+    let persistent = false;
     try {
-      collected = await modes.find(mode => mode.id === $('mode').value).collect({
+      ({ accountIndex, channelKey } = await bridge('account', {}, signal));
+      signal.throwIfAborted();
+      if (session && (session.accountIndex !== accountIndex || session.channelKey !== channelKey)) session = null;
+      pendingFeed = null;
+      playing = false;
+      try { sessionStorage.removeItem('yt-shuffle-active'); } catch {}
+      progress.textContent = 'Reading your subscription feed…';
+      collected = await mode.collect({
         source: createSource(signal), signal,
         wait: () => delay(900, signal),
         report: ({ videos, message }) => {
           collected = uniqueVideos(videos);
-          $('status').textContent = message;
-          $('progress').value = collected.length;
-          $('stop').textContent = collected.length ? `Stop · keep ${collected.length} videos` : 'Stop collecting';
+          progress.textContent = message;
         },
       });
       cacheResult = true;
-      $('heading').textContent = collected.length ? 'Your feed is ready.' : 'No regular videos found.';
-      $('status').textContent = collected.length
-        ? `${collected.length.toLocaleString()} unique videos collected${collected.length < 1000 ? ' · YouTube returned fewer than 1,000 within the collection limit' : ''}.`
-        : 'Check your YouTube sign-in and subscriptions, then try again.';
+      message = collected.length ? 'Feed ready.' : 'No regular videos found. Check your YouTube sign-in and subscriptions.';
     } catch (error) {
       cacheResult = error.name === 'AbortError';
-      $('heading').textContent = error.name === 'AbortError' ? 'Collection stopped.' : 'Collection interrupted.';
-      $('status').textContent = error.name === 'AbortError' ? `${collected.length} videos kept. Watch these or start again.` : `${error.message} ${collected.length ? `${collected.length} collected videos are still available.` : ''}`;
-    } finally {
-      controller = null;
-      if (closed) return;
-      if (cacheResult && collected.length) {
-        collectedSession = { version: 1, videos: shuffle(uniqueVideos(collected)), index: 0, modeId: $('mode').value, accountIndex, channelKey, createdAt: Date.now() };
-        try {
-          await chrome.storage.local.set({ [feedCacheKey(collectedSession, collectedSession.modeId)]: collectedSession });
-          session = collectedSession;
-          $('status').textContent += ' Latest feed cached automatically.';
-        } catch (error) { say(`Feed is ready but could not be cached: ${error.message}`, true); }
-      }
-      if (closed) return;
-      $('progress').hidden = true;
-      $('stop').hidden = true;
-      $('start').hidden = false;
-      $('start').textContent = 'Collect again';
-      $('partial').hidden = !collected.length;
-      $('partial').textContent = `Watch ${collected.length.toLocaleString()} shuffled videos`;
-      $('resume').hidden = !session;
-      $('build').disabled = false;
-      $('mode').disabled = false;
-      updateNavigation();
+      persistent = !cacheResult;
+      message = cacheResult ? 'Collection paused.' : error.message;
     }
+    if (closed) return;
+    $('pause').disabled = true;
+    if (collected.length) {
+      pendingFeed = { version: 1, videos: shuffle(uniqueVideos(collected)), index: 0, modeId: mode.id, accountIndex, channelKey, createdAt: Date.now() };
+      message += ` ${pendingFeed.videos.length.toLocaleString()} videos available. Press Play to watch.`;
+      if (cacheResult) {
+        progress.textContent = 'Saving your feed…';
+        try {
+          await chrome.storage.local.set({ [feedCacheKey(pendingFeed, mode.id)]: pendingFeed });
+          session = pendingFeed;
+          pendingFeed = null;
+        } catch (error) {
+          message += ` Could not cache the feed: ${error.message}`;
+          persistent = true;
+        }
+      }
+    }
+    if (closed) return;
+    controller = null;
+    progress.hidden = true;
+    updateControls();
+    if (restoreFocus && !root.activeElement && document.activeElement === document.body) {
+      (session || pendingFeed ? $('play') : $('reload')).focus();
+    }
+    say(message, persistent);
   }
-  function ended() { say('Video finished. Scroll or press ↓ when you’re ready for the next one.', true); }
+  function ended() {
+    if (playing && !controller && !navigating) say('Video finished. Scroll or press ↓ when you’re ready for the next one.', true);
+  }
   function syncPlayer() {
     if (!playing || !session || controller || navigating) return;
-    const currentId = new URLSearchParams(location.search).get('v');
-    const outsideFeed = currentId !== session.videos[session.index].id;
-    $('return').hidden = !outsideFeed;
-    $('position').textContent = outsideFeed ? 'Related video' : `${session.index + 1} / ${session.videos.length}`;
     const player = document.querySelector('#movie_player');
     const toggle = player?.querySelector('.ytp-autonav-toggle-button');
     if (toggle && originalAutoplay === null) {
@@ -361,7 +372,7 @@ async function mount() {
     }
   }
   function wheel(event) {
-    if (!playing || event.ctrlKey || !event.composedPath().includes(root.querySelector('.rail'))) return;
+    if (!playing || event.ctrlKey || !event.composedPath().includes(rail)) return;
     event.preventDefault();
     const now = Date.now();
     if (now - lastWheel < 900) return;
@@ -389,7 +400,7 @@ async function mount() {
     if (originalAutoplay === true && toggle?.getAttribute('aria-checked') === 'false') toggle.click();
     try { sessionStorage.removeItem('yt-shuffle-original-autoplay'); } catch {}
     try { sessionStorage.removeItem('yt-shuffle-active'); } catch {}
-    try { sessionStorage.setItem('yt-shuffle-hidden', 'true'); } catch {}
+    try { sessionStorage.setItem(TOOLBAR_HIDDEN_KEY, 'true'); } catch {}
     host.remove();
     if (location.hash === ACTIVE_HASH) history.replaceState(null, '', location.pathname + location.search);
     mounted = false;
@@ -398,8 +409,8 @@ async function mount() {
   }
   function onHash() {
     if (playing && location.pathname !== '/watch') {
-      setPlaying(false);
-      $('return').hidden = !session;
+      playing = false;
+      updateControls();
     }
   }
   function watchLink(event) {
@@ -418,32 +429,32 @@ async function mount() {
       syncPlayer();
     }).catch(error => say(error.message, true));
   }
-  $('mode').addEventListener('change', () => { description(); stage.hidden = false; void loadModeCache(); });
-  $('start').addEventListener('click', () => void collect());
-  $('build').addEventListener('click', () => { stage.hidden = !stage.hidden; });
-  $('close-panel').addEventListener('click', () => { stage.hidden = true; });
-  $('stop').addEventListener('click', () => controller?.abort());
-  $('partial').addEventListener('click', () => void useCollected());
-  $('resume').addEventListener('click', () => void saveAndOpen());
-  $('return').addEventListener('click', () => void saveAndOpen());
+  $('mode').addEventListener('change', () => {
+    try { sessionStorage.removeItem('yt-shuffle-active'); } catch {}
+    say('');
+    void loadModeCache();
+  });
+  $('reload').addEventListener('click', () => void collect());
+  $('pause').addEventListener('click', () => {
+    $('pause').disabled = true;
+    controller?.abort();
+  });
+  $('play').addEventListener('click', () => {
+    const feed = pendingFeed || session;
+    if (feed) void saveAndOpen(feed.index, feed);
+  });
   $('previous').addEventListener('click', () => move(-1));
   $('next').addEventListener('click', () => move(1));
-  $('exit').addEventListener('click', exit);
   window.addEventListener('keydown', keydown, true);
   window.addEventListener('wheel', wheel, { capture: true, passive: false });
   window.addEventListener('hashchange', onHash);
   window.addEventListener('click', watchLink, true);
   const playerTimer = setInterval(syncPlayer, 1000);
   closeToolbar = exit;
-  setPlaying(false);
-  $('start').disabled = true;
-  $('build').disabled = true;
+  updateControls();
   try {
     ({ accountIndex, channelKey } = await bridge('account', {}));
-    try {
-      const autoplay = sessionStorage.getItem('yt-shuffle-original-autoplay');
-      if (autoplay !== null) originalAutoplay = autoplay === 'true';
-    } catch {}
+    if (closed) return;
     const saved = await chrome.storage.local.get(STORAGE_KEY);
     if (closed) return;
     // Migrate the previous single saved queue without replacing a newer mode cache.
@@ -456,31 +467,33 @@ async function mount() {
     let selectedMode = legacy?.modeId;
     try { selectedMode = sessionStorage.getItem('yt-shuffle-mode') || selectedMode; } catch {}
     if (modes.some(mode => mode.id === selectedMode)) $('mode').value = selectedMode;
-    description();
     await loadModeCache();
     if (closed) return;
     if (session) {
-      if (modes.some(mode => mode.id === session.modeId)) $('mode').value = session.modeId;
-      description();
-      $('resume').hidden = false;
       const currentId = new URLSearchParams(location.search).get('v');
       let activeTab = false;
       try { activeTab = sessionStorage.getItem('yt-shuffle-active') === 'true'; } catch {}
-      if (location.pathname === '/watch' && currentId && activeTab) renderVideo();
-      else $('status').textContent = `${session.videos.length} videos saved · ready to resume.`;
+      playing = location.pathname === '/watch' && Boolean(currentId) && activeTab;
     }
-    $('start').disabled = false;
-    $('build').disabled = false;
+    initializing = false;
+    updateControls();
   } catch (error) { say(`YouTube account could not be initialized: ${error.message}. Reload this tab to retry.`, true); }
   syncPlayer();
 }
 
-window.addEventListener('hashchange', () => { void mount(); });
-export function toggleToolbar() {
-  if (mounted) closeToolbar?.();
-  else {
-    try { sessionStorage.removeItem('yt-shuffle-hidden'); } catch {}
-    void mount();
-  }
+export function isToolbarVisible() {
+  return mounted;
 }
-void mount();
+
+export function setToolbarVisible(visible) {
+  if (visible) {
+    try { sessionStorage.setItem(TOOLBAR_HIDDEN_KEY, 'false'); } catch {}
+    void mount();
+  } else closeToolbar?.();
+}
+
+try {
+  const hidden = sessionStorage.getItem(TOOLBAR_HIDDEN_KEY);
+  // Restore explicit choices and sessions already playing before the popup was added.
+  if (hidden === 'false' || (hidden === null && sessionStorage.getItem('yt-shuffle-active') === 'true')) void mount();
+} catch {}

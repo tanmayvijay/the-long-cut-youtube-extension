@@ -3,9 +3,19 @@
   "name": "The Long Cut",
   "version": "0.1.0",
   "description": "A shuffled, one-video-at-a-time viewer for your subscriptions and related videos.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "permissions": ["storage"],
-  "background": { "service_worker": "src/background.js" },
-  "action": { "default_title": "Toggle The Long Cut" },
+  "action": {
+    "default_title": "The Long Cut",
+    "default_popup": "src/options.html",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" }
+  },
+  "options_ui": { "page": "src/options.html", "open_in_tab": true },
   "content_scripts": [
     {
       "matches": ["https://www.youtube.com/*"],
@@ -16,12 +26,13 @@
     {
       "matches": ["https://www.youtube.com/*"],
       "js": ["src/bootstrap.js"],
+      "css": ["src/shorts.css"],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["src/app.js", "src/core.js", "src/modes.js", "src/youtube-data.js", "src/viewer.css"],
+      "resources": ["icons/icon-32.png", "src/app.js", "src/core.js", "src/modes.js", "src/preferences.js", "src/youtube-data.js", "src/viewer.css"],
       "matches": ["https://www.youtube.com/*"]
     }
   ]
