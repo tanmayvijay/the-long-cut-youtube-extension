@@ -1,8 +1,6 @@
-import { HIDE_SHORTS, watchHideShorts } from './preferences.js';
+import { HIDE_SHORTS, HIDE_HOME_FEED, HIDE_WATCH_RELATED, watchBooleanPreference } from './preferences.js';
 
-const toggle = document.getElementById('hide-shorts');
 const status = document.getElementById('status');
-let savedValue = false;
 
 async function setupPopup() {
   // The same settings page is also available as a regular Chrome Options tab.
@@ -43,29 +41,39 @@ async function setupPopup() {
 
 void setupPopup().catch(error => console.error('The Long Cut could not open the overlay controls.', error));
 
-toggle.addEventListener('change', async () => {
-  const enabled = toggle.checked;
-  const restoreFocus = document.activeElement === toggle;
-  toggle.disabled = true;
-  try {
-    await chrome.storage.local.set({ [HIDE_SHORTS]: enabled });
-    status.textContent = 'Saved. Changes apply to open YouTube tabs.';
-  } catch {
-    toggle.checked = savedValue;
-    status.textContent = 'Could not save your setting. Try again.';
-  } finally {
-    toggle.disabled = false;
-    if (restoreFocus && document.activeElement === document.body) toggle.focus();
-  }
-});
-
-try {
-  await watchHideShorts(enabled => {
+async function setupPreference(id, key) {
+  const toggle = document.getElementById(id);
+  let savedValue = false;
+  await watchBooleanPreference(key, enabled => {
     savedValue = enabled;
     toggle.checked = enabled;
   });
   toggle.disabled = false;
-  status.textContent = '';
+
+  toggle.addEventListener('change', async () => {
+    const enabled = toggle.checked;
+    const restoreFocus = document.activeElement === toggle;
+    toggle.disabled = true;
+    try {
+      await chrome.storage.local.set({ [key]: enabled });
+      status.textContent = 'Saved. Changes apply to open YouTube tabs.';
+    } catch {
+      toggle.checked = savedValue;
+      status.textContent = 'Could not save your setting. Try again.';
+    } finally {
+      toggle.disabled = false;
+      if (restoreFocus && document.activeElement === document.body) toggle.focus();
+    }
+  });
+}
+
+try {
+  await Promise.all([
+    setupPreference('hide-shorts', HIDE_SHORTS),
+    setupPreference('hide-home-feed', HIDE_HOME_FEED),
+    setupPreference('hide-watch-related', HIDE_WATCH_RELATED),
+  ]);
+  if (status.textContent === 'Loading settings…') status.textContent = '';
 } catch {
   status.textContent = 'Could not load settings. Reload this page to try again.';
 }

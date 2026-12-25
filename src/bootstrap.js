@@ -10,3 +10,19 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 void app.catch(error => {
   console.error('The Long Cut could not start. Reload the tab after reloading the extension.', error);
 });
+
+void import(chrome.runtime.getURL('src/preferences.js')).then(async ({ HIDE_HOME_FEED, HIDE_WATCH_RELATED, watchBooleanPreference }) => {
+  let hideHomeFeed = false;
+  let hideWatchRelated = false;
+  function updateQuietMode() {
+    const root = document.documentElement;
+    root.toggleAttribute('data-tlc-hide-home-feed', hideHomeFeed && location.pathname === '/');
+    root.toggleAttribute('data-tlc-hide-watch-related', hideWatchRelated && location.pathname === '/watch');
+  }
+  document.addEventListener('yt-navigate-finish', updateQuietMode);
+  window.addEventListener('popstate', updateQuietMode);
+  await Promise.all([
+    watchBooleanPreference(HIDE_HOME_FEED, enabled => { hideHomeFeed = enabled; updateQuietMode(); }),
+    watchBooleanPreference(HIDE_WATCH_RELATED, enabled => { hideWatchRelated = enabled; updateQuietMode(); }),
+  ]);
+}).catch(error => console.error('The Long Cut could not load quiet mode.', error));

@@ -27,9 +27,23 @@
       <label class="preference" for="hide-shorts">
         <span>
           <strong id="shorts-label">Hide YouTube Shorts</strong>
-          <span id="shorts-description">Hide Shorts shelves, video cards, and the Shorts shortcut. Direct links still open normally.</span>
+          <span class="preference-description" id="shorts-description">Hide Shorts shelves, video cards, and the Shorts shortcut. Direct links still open normally.</span>
         </span>
         <input type="checkbox" id="hide-shorts" aria-labelledby="shorts-label" aria-describedby="shorts-description" disabled>
+      </label>
+      <label class="preference" for="hide-home-feed">
+        <span>
+          <strong id="home-feed-label">Hide homepage feed</strong>
+          <span class="preference-description" id="home-feed-description">Hide recommendations on Home. Search and Subscriptions stay available.</span>
+        </span>
+        <input type="checkbox" id="hide-home-feed" aria-labelledby="home-feed-label" aria-describedby="home-feed-description" disabled>
+      </label>
+      <label class="preference" for="hide-watch-related">
+        <span>
+          <strong id="watch-related-label">Hide related videos on watch pages</strong>
+          <span class="preference-description" id="watch-related-description">Hide the related videos list beside or below the player.</span>
+        </span>
+        <input type="checkbox" id="hide-watch-related" aria-labelledby="watch-related-label" aria-describedby="watch-related-description" disabled>
       </label>
       <p id="status" role="status">Loading settings…</p>
     </section>

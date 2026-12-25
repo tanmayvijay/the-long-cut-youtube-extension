@@ -13,10 +13,11 @@ header { margin-bottom: 32px; }
 h1 { margin: 0; font-size: 32px; font-weight: 650; line-height: 1.15; }
 h2 { margin: 0 0 8px; font-size: 16px; }
 .preference { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid #363d49; border-radius: 8px; background: #1c2028; }
+.preference + .preference { margin-top: 8px; }
 .preference:has(input:enabled) { cursor: pointer; }
 .preference:has(input:enabled):hover { border-color: #687589; }
 .preference strong { display: block; font-size: 15px; }
-#shorts-description { display: block; margin-top: 4px; color: #b5bdcb; }
+.preference-description { display: block; margin-top: 4px; color: #b5bdcb; }
 input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: #9bc2ff; }
 input:enabled { cursor: pointer; }
 input:focus-visible { outline: 2px solid #9bc2ff; outline-offset: 4px; }
